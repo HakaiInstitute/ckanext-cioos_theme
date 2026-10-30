@@ -19,7 +19,7 @@ from shapely import transform
 import logging
 import ckan.lib.navl.dictization_functions as df
 from ckantoolkit import g
-from six.moves.urllib.parse import urlparse
+from urllib.parse import urlparse
 import string
 from ckantoolkit import _
 import ckan.lib.base as base
@@ -216,7 +216,7 @@ def url_validator_with_port(key, data, errors, context):
 def cioos_tag_name_validator(field, schema):
 
     def validator(value, context):
-        tagname_match = re.compile("[\w\u00C0-\u018F\u0300-\u0315 .'’,;\\/\(\)-]*$", re.UNICODE)
+        tagname_match = re.compile("[\\w\u00C0-\u018F\u0300-\u0315 .'’,;\\/\\(\\)-]*$", re.UNICODE)
         if not tagname_match.match(value):
             raise Invalid(_('Tag "%s" must be alphanumeric characters or symbols: -_.,;\'()') % (value))
         return value
@@ -228,7 +228,7 @@ def cioos_tag_name_validator(field, schema):
 def cioos_name_validator(field, schema):
     
     CIOOS_PACKAGE_NAME_MAX_LENGTH = 255
-    name_match = re.compile('[a-z0-9_\-]*$')
+    name_match = re.compile(r'[a-z0-9_\-]*$')
 
     def validator(value, context):
         '''Return the given value if it's a valid name, otherwise raise Invalid.
@@ -445,8 +445,12 @@ class Cioos_ThemePlugin(plugins.SingletonPlugin, DefaultTranslation):
             remote_addr = toolkit.request.remote_addr
 
         log_auth.info('Request by %s for %s from %s', toolkit.request.remote_user, toolkit.request.url, remote_addr)
-        g.user = None
-        g.userobj = None
+        # Do NOT clear g.user / g.userobj here. Under CKAN 2.9 identify() was
+        # where a plugin established identity, so resetting them was harmless.
+        # Since 2.10 flask_login identifies the user and ckan.views.identify_user
+        # populates g.user/g.userobj *before* calling this hook, so clearing
+        # them discards the logged-in user for every extension that reads them
+        # (including this extension's own cioos_get_facets helper).
         return
 
     def login(self, error=None):
@@ -479,7 +483,6 @@ class Cioos_ThemePlugin(plugins.SingletonPlugin, DefaultTranslation):
     def update_config(self, config_):
         toolkit.add_template_directory(config_, 'templates')
         toolkit.add_public_directory(config_, 'public')
-        toolkit.add_resource('fanstatic', 'cioos_theme')
         toolkit.add_resource('public', 'ckanext-cioos_theme')
 
     def update_config_schema(self, schema):
@@ -671,16 +674,16 @@ class Cioos_ThemePlugin(plugins.SingletonPlugin, DefaultTranslation):
             if extra['key'] == key:
                 return extra['value']
 
-    # def after_create(self, context, data_dict):
+    # def after_dataset_create(self, context, data_dict):
     #     #pr.update_package_relationships(context, data_dict, is_create=True)
     #     pass
 
-    # def after_update(self, context, data_dict):
+    # def after_dataset_update(self, context, data_dict):
     #     #pr.update_package_relationships(context, data_dict, is_create=False)
     #     pass
 
     # modfiey tags, keywords, and eov fields so that they properly index
-    def before_index(self, data_dict):
+    def before_dataset_index(self, data_dict):
         try:
             data_type = data_dict.get('type')
             if data_type != 'dataset':
@@ -920,7 +923,7 @@ class Cioos_ThemePlugin(plugins.SingletonPlugin, DefaultTranslation):
         return out
 
     # handle custom temporal range search facet
-    def before_search(self, search_params):
+    def before_dataset_search(self, search_params):
         if '-dataset_type:harvest' not in search_params.get('fq', {}):
             return search_params
 
@@ -1031,7 +1034,7 @@ class Cioos_ThemePlugin(plugins.SingletonPlugin, DefaultTranslation):
     # update eov search facets with keys from choices list in the scheming extension schema
     # format search results for consistant json output
     # add organization extra fields to results
-    def after_search(self, search_results, search_params):
+    def after_dataset_search(self, search_results, search_params):
         org_dict = {}
         group_dict = {}
         group_dict_by_name = {}
@@ -1177,7 +1180,7 @@ class Cioos_ThemePlugin(plugins.SingletonPlugin, DefaultTranslation):
 
     # add organization extras to organization object in package.
     # this will make the show and search endpoints look the same
-    def after_show(self, context, package_dict):
+    def after_dataset_show(self, context, package_dict):
         # if toolkit.request and toolkit.request.path.startswith('/dataset/'):
         #     try:
         #         del package_dict['harvest_document_content']

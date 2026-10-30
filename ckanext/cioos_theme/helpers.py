@@ -22,7 +22,6 @@ import json
 import jsonpickle
 import importlib_metadata as metadata
 import re
-from ckanext.spatial.plugin import SpatialQuery
 log = logging.getLogger(__name__)
 
 try:
