@@ -20,7 +20,7 @@ import copy
 import logging
 import json
 import jsonpickle
-import importlib_metadata as metadata
+from importlib import metadata
 import re
 log = logging.getLogger(__name__)
 
