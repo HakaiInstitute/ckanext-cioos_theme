@@ -46,6 +46,11 @@ log_auth = logging.getLogger(__name__ + '.auth')
 
 
 
+# The Hakai catalogue's Cloudflare Turnstile site key, which js/turnstyle.js
+# used to hardcode. Override it per deployment with
+# `ckan.cioos.turnstile_site_key`; keys are issued per domain.
+TURNSTILE_SITE_KEY_DEFAULT = '0x4AAAAAAB4xlu0mY5PvCeUb'
+
 show_responsible_organizations = toolkit.asbool(
     toolkit.config.get('cioos.show_responsible_organizations_facet', "True"))
 
@@ -509,11 +514,19 @@ class Cioos_ThemePlugin(plugins.SingletonPlugin, DefaultTranslation):
             'ckan.hide_organization_in_dataset_sidebar': [ignore_missing, boolean_validator],
             'ckan.show_language_picker_in_top_bar': [ignore_missing, boolean_validator],
             'ckan.show_language_picker_in_menu': [ignore_missing, boolean_validator],
+            'ckan.cioos.turnstile_site_key': [ignore_missing],
         })
         return schema
 
     def get_additional_css_path(self):
         return toolkit.config.get('ckan.cioos.ra_css_path')
+
+    def get_turnstile_site_key(self):
+        # Cloudflare Turnstile site keys are per-domain, so every deployment
+        # needs its own. The default is the Hakai catalogue's key, which is
+        # what js/turnstyle.js used to hardcode.
+        return toolkit.config.get(
+            'ckan.cioos.turnstile_site_key', TURNSTILE_SITE_KEY_DEFAULT)
 
     def get_helpers(self):
         return {
@@ -530,6 +543,7 @@ class Cioos_ThemePlugin(plugins.SingletonPlugin, DefaultTranslation):
             'cioos_get_locale_url': self.get_locale_url,
             'cioos_schema_field_map': cioos_helpers.cioos_schema_field_map,
             'cioos_get_additional_css_path': self.get_additional_css_path,
+            'cioos_get_turnstile_site_key': self.get_turnstile_site_key,
             'cioos_get_doi_authority_url': cioos_helpers.get_doi_authority_url,
             'cioos_get_doi_prefix': cioos_helpers.get_doi_prefix,
             'cioos_get_datacite_org': cioos_helpers.get_datacite_org,

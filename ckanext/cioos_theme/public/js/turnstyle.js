@@ -32,7 +32,9 @@ async function turnstileLoad() {
 
     await new Promise((resolve, reject) => {
     turnstile.render('#turnstile_widget', {
-        'sitekey': '0x4AAAAAAB4xlu0mY5PvCeUb',
+        // Set from `ckan.cioos.turnstile_site_key` in base.html; keys are
+        // issued per domain. The literal is the Hakai catalogue's.
+        'sitekey': window.CIOOS_TURNSTILE_SITEKEY || '0x4AAAAAAB4xlu0mY5PvCeUb',
         //'sitekey': '1x00000000000000000000AA',
         'error-callback': function (e) {
             overlay.style.display = 'none';
