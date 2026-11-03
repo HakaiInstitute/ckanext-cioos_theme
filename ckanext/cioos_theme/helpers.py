@@ -384,7 +384,7 @@ def cioos_datasets():
     return datasets
 
 def cioos_schema_field_map():
-    import ckanext.spatial.model as spatial_model
+    import ckanext.spatial.harvested_metadata as spatial_model
     import jinja2
     import inspect
 
