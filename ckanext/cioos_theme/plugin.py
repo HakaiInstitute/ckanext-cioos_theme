@@ -305,23 +305,12 @@ def render_basic_package_view(id):
     return toolkit.render('package/basic.html', extra_vars={'pkg_dict': pkg})
 
 
-def cioos_home_index():
-    if g.userobj and not g.userobj.email:
-        url = toolkit.h.url_for(controller=u'user', action=u'edit')
-        msg = _(u'Please <a href="%s">update your profile</a>'
-                u' and add your email address. ') % url + \
-            _(u'%s uses your email address'
-                u' if you need to reset your password.') \
-            % toolkit.config.get(u'ckan.site_title')
-        toolkit.h.flash_notice(msg, allow_html=True)
-    return toolkit.render(u'home/index.html', extra_vars={})
-
 @toolkit.chained_action
 @toolkit.side_effect_free
 def dcat_dataset_show(up_func, context, data_dict):
 
     parent_output = up_func(context, data_dict)
-    _frame = toolkit.request.params.get('frame')
+    _frame = toolkit.request.args.get('frame')
     if _frame == 'schemaorg':
         frametext =   {
             "@context": {"@vocab": "http://schema.org/"},
@@ -338,7 +327,13 @@ class Cioos_ThemePlugin(plugins.SingletonPlugin, DefaultTranslation):
     plugins.implements(plugins.IFacets)
     plugins.implements(plugins.IPackageController, inherit=True)
     plugins.implements(plugins.IValidators)
-    plugins.implements(plugins.IAuthenticator)
+    # inherit=True matters: CKAN 2.10 added identify_user() to IAuthenticator,
+    # and without inheriting the interface defaults every request dies with
+    # "'Cioos_ThemePlugin' object has no attribute 'identify_user'". These
+    # hooks only write access-log lines, so falling back to the defaults (which
+    # return None and let CKAN identify the user itself) is the correct
+    # behaviour, not just a way to silence the error.
+    plugins.implements(plugins.IAuthenticator, inherit=True)
     plugins.implements(plugins.IClick)
     plugins.implements(plugins.IBlueprint)
     plugins.implements(plugins.IActions)
@@ -431,7 +426,14 @@ class Cioos_ThemePlugin(plugins.SingletonPlugin, DefaultTranslation):
             ('/schemamap', 'schemamap', render_schemamap),
             ('/dataset/<id>.dcxml', 'datacite_xml', render_datacite_xml),
             ('/dataset/<id>.basic', 'package_basic', render_basic_package_view),
-            ('/', 'home', cioos_home_index)
+            # No '/' route. cioos_home_index used to override the homepage
+            # purely to add an "add your email address" flash, rendering
+            # home/index.html with empty extra_vars. CKAN 2.12's own home view
+            # emits that identical flash AND supplies search_facets,
+            # g.package_count, g.datasets and g.facet_titles, which the
+            # template now requires - overriding it produced
+            # "UndefinedError: 'search_facets' is undefined". The
+            # home/index.html template override still themes the page.
         ]
         for rule in rules:
             blueprint.add_url_rule(*rule)
@@ -532,6 +534,12 @@ class Cioos_ThemePlugin(plugins.SingletonPlugin, DefaultTranslation):
         return {
             'cioos_organizations_info_text': lambda: organizations_info_text,
             'cioos_contact_email': lambda: contact_email,
+            # CKAN 2.10 dropped homepage styles from core, so
+            # g.homepage_style no longer exists. Read the config value
+            # at request time instead; `h.config` is not a registered
+            # template helper, so templates cannot read it directly.
+            'cioos_homepage_style':
+                lambda: toolkit.config.get('ckan.homepage_style') or '3',
             'cioos_group_info_text': lambda: group_info_text,
             'cioos_load_json': cioos_helpers.load_json,
             'cioos_geojson_to_bbox': geojson_to_bbox,
@@ -636,7 +644,7 @@ class Cioos_ThemePlugin(plugins.SingletonPlugin, DefaultTranslation):
 
         # populate search_extras global if any were used
         search_extras = {}
-        for (param, value) in toolkit.request.params.items():
+        for (param, value) in toolkit.request.args.items():
             if param not in ['q', 'page', 'sort'] \
                     and len(value) and param.startswith('ext_'):
                 search_extras[param] = value

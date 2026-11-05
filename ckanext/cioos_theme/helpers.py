@@ -328,11 +328,14 @@ def cioos_get_eovs(show_all=False):
        '''
     schema = toolkit.h.scheming_get_dataset_schema('dataset')
     choices = []
-    # needed to make get_facet_items_dict work
-    facets = toolkit.h.cioos_get_facets(
+    # cioos_get_facets populates c.search_facets as a side effect. Under 2.9
+    # get_facet_items_dict read that implicitly; since 2.10 search_facets is a
+    # required positional argument, so pass it through explicitly.
+    toolkit.h.cioos_get_facets(
         package_type='dataset',
         facet_list=['eov'])
-    eov = toolkit.h.get_facet_items_dict('eov', limit=None, exclude_active=False)
+    eov = toolkit.h.get_facet_items_dict(
+        'eov', toolkit.c.search_facets, limit=None, exclude_active=False)
 
     try:
         # retreave a copy of the choices list for the eov field

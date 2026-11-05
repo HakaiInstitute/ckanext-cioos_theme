@@ -30,10 +30,13 @@
     {% endblock -%}
 
     {%- block styles %}
-      {# TODO: store just name of asset instead of path to it. #}
-      {% set main_css = h.get_rtl_css() if h.is_rtl_language() else g.main_css %}
-      {# strip '/base/' prefix and '.css' suffix #}
-      {% asset main_css[6:-4] %}
+      {# CKAN 2.10 replaced g.main_css with g.theme and get_rtl_css() with
+         get_rtl_theme(). g.theme is already an asset name, so the old
+         '/base/' prefix and '.css' suffix slicing is gone too. This mirrors
+         ckan/templates/base.html; without it every page 500s with
+         "CKAN_AppCtxGlobals object has no attribute 'main_css'". #}
+      {% set theme = h.get_rtl_theme() if h.is_rtl_language() else g.theme %}
+      {% asset theme %}
     {% endblock %}
 
     {# render all assets included in styles block #}

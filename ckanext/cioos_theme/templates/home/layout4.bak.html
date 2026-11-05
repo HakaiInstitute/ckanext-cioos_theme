@@ -5,7 +5,7 @@
       </div>
       <div class="col-md-12 col1">
         {% block search %}
-        {% snippet 'home/snippets/search.html' %}
+        {% snippet 'home/snippets/search.html', search_facets=search_facets %}
         {% endblock %}
       </div>
       <div class="col-md-12 col1">
@@ -13,14 +13,14 @@
           {% block eov_list %}
           <h3 class="heading">SEARCH BY OCEAN VARIABLE</h3>
           {% set facets = h.cioos_get_facets() %}
-          {% set eov = h.get_facet_items_dict('eov', limit=None, exclude_active=False) %}
+          {% set eov = h.get_facet_items_dict('eov', search_facets, limit=None, exclude_active=False) %}
           {% for grouper, list in eov|groupby('category') %}
           <h4>{{grouper}}</h4>
           <ul class="media-grid" data-module="media-grid">
             {% for item in list %}
             {% set href = h.url_for(controller='dataset', action='search', eov=item.name) %}
             {% set label = label_function(item) if label_function else item.display_name %}
-            {% set label_truncated = h.truncate(label, 22) if not label_function else label %}
+            {% set label_truncated = label|truncate(22) if not label_function else label %}
             {% set count = count_label(item['count']) if count_label else ('%d' % item['count']) %}
             {# set img_url = item.image_display_url or h.url_for_static('/base/images/' + item.name + '.png') #}
             {% set img_url = item.image_display_url or h.url_for_static('/base/images/placeholder-group.png') %}

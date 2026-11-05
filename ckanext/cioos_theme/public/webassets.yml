@@ -4,7 +4,7 @@ bootstrap_datepicker_js:
   extra:
     preload:
       - base/main
-      - vendor/font-awesome
+      - vendor/fontawesome
       - vendor/jquery
   contents:
     - js/datepicker/bootstrap-datepicker.min.js
