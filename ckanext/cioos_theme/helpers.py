@@ -18,6 +18,7 @@ from ckan.model import PackageRelationship
 from ckan.common import config
 import copy
 import logging
+import ast
 import json
 import jsonpickle
 from importlib import metadata
@@ -36,11 +37,32 @@ get_action = logic.get_action
 
 
 def load_json(j):
+    """Best-effort parse of a value that may arrive in three shapes.
+
+    Under CKAN 2.9 extras were a TEXT column, so package_show handed these
+    fields back as JSON strings and a single json.loads was enough. CKAN 2.12
+    moved extras into JSONB (core migration 106_12d64978ab44_faster_extras),
+    so they now come back already parsed - and the search indexer, which runs
+    *before* before_dataset_index, collapses any list-valued extra with
+    `" ".join(map(str, value))` (ckan/lib/search/index.py). That turns
+    [{"begin": "..."}] into the Python repr "{'begin': '...'}", which is not
+    valid JSON and made every indexing run fail with
+    "'str' object has no attribute 'get'".
+
+    So: pass non-strings straight through, try JSON, then fall back to
+    literal_eval for the repr case. literal_eval only evaluates literals, so
+    it cannot execute anything from the database.
+    """
+    if not isinstance(j, (str, bytes, bytearray)):
+        return j
     try:
-        new_val = json.loads(j)
+        return json.loads(j)
     except Exception:
-        new_val = j
-    return new_val
+        pass
+    try:
+        return ast.literal_eval(j)
+    except Exception:
+        return j
 
 # def get_organization_list(data_dict):
 #     '''Returns a list of organizations.

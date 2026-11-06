@@ -836,7 +836,14 @@ class Cioos_ThemePlugin(plugins.SingletonPlugin, DefaultTranslation):
             if te:
                 temporal_extent = cioos_helpers.load_json(te)
                 if isinstance(temporal_extent, list):
-                    temporal_extent = temporal_extent[0]
+                    temporal_extent = temporal_extent[0] if temporal_extent else None
+                if not isinstance(temporal_extent, dict):
+                    # Unparseable, e.g. a multi-element extra the indexer
+                    # joined into one string. Skip rather than abort the whole
+                    # rebuild for this dataset.
+                    log.warning('Skipping temporal-extent index for %s: %r',
+                                data_dict.get('name'), te)
+                    temporal_extent = {}
                 temporal_extent_begin = temporal_extent.get('begin')
                 temporal_extent_end = temporal_extent.get('end')
                 if(temporal_extent_begin):
@@ -852,7 +859,11 @@ class Cioos_ThemePlugin(plugins.SingletonPlugin, DefaultTranslation):
             if ve:
                 vertical_extent = cioos_helpers.load_json(ve)
                 if isinstance(vertical_extent, list):
-                    vertical_extent = vertical_extent[0]
+                    vertical_extent = vertical_extent[0] if vertical_extent else None
+                if not isinstance(vertical_extent, dict):
+                    log.warning('Skipping vertical-extent index for %s: %r',
+                                data_dict.get('name'), ve)
+                    vertical_extent = {}
                 vertical_extent_min = vertical_extent.get('min')
                 vertical_extent_max = vertical_extent.get('max')
                 if(vertical_extent_min):
