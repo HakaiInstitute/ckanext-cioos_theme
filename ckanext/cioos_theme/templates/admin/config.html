@@ -10,6 +10,10 @@
   {{ form.errors(error_summary) }}
 
   <form method='post' action="" id="admin-config-form" enctype="multipart/form-data">
+    {# Required since CKAN 2.10, which made CSRF protection mandatory. This
+       override predates that, so saving failed with "The CSRF token is
+       missing." Core's admin/config.html has the same line. #}
+    {{ h.csrf_input() }}
     {% block admin_form %}
 
       {{ form.input('ckan.site_title', id='field-ckan-site-title', label=_('Site Title'), value=data['ckan.site_title'], error=error, classes=['control-medium']) }}
@@ -23,6 +27,11 @@
       {# default page has an image upload input here. TODO: create custom image_upload snippet based on the image_upload macro in /ckan/ckan/templates/macros/form.html #}
       {{ form.input('ckan.site_logo_translated', id='field-ckan-site-logo', label=_('Site logo'), value=data['ckan.site_logo_translated'], error=error, classes=['control-medium']) }}
 
+      {# field_url was never set here, so form.image_upload fell back to
+         naming its input `url`. That is not an updatable config option,
+         so every save failed with "Configuration option(s) 'url' can
+         not be updated". Core sets it to ckan.site_logo. #}
+      {% set field_url = 'ckan.site_logo' %}
       {{ form.image_upload(data, errors, is_upload_enabled=h.uploads_enabled(), is_url=is_url, is_upload=is_upload, upload_label = _("Site logo Don't USE"), url_label=_("Site logo Don't Use"),  field_url=field_url, field_upload='logo_upload', field_clear='clear_logo_upload' )}}
 
       {{ form.markdown('ckan.site_about', id='field-ckan-site-about', label=_('About'), value=data['ckan.site_about'], error=error, placeholder=_('About page text')) }}

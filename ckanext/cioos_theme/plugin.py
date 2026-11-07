@@ -506,6 +506,13 @@ class Cioos_ThemePlugin(plugins.SingletonPlugin, DefaultTranslation):
             'ckan.site_intro_text': [ignore_missing, fluent_field_default(None, None), fluent_text(None, None)],
             'ckan.site_logo_translated': [ignore_missing, fluent_field_default(None, None), fluent_text(None, None)],
             'ckan.site_home_url': [ignore_missing, url_validator_with_port],
+            # CKAN 2.10 dropped homepage styles from core, which took
+            # ckan.homepage_style out of the editable config schema.
+            # This extension still renders a picker for it on
+            # /ckan-admin/config, so without this the form posts a key
+            # the schema rejects and every save fails with "The form
+            # contains invalid entries".
+            'ckan.homepage_style': [ignore_missing],
             'ckan.exclude_eov_category': [ignore_missing],
             'ckan.exclude_eov': [ignore_missing],
             'ckan.eov_icon_base_path': [ignore_missing],
