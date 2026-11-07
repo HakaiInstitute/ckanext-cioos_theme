@@ -667,9 +667,24 @@ def cioos_version():
     return metadata.version('ckanext.cioos_theme')
 
 
-def append_to_homepages(homepages):
-    homepages.append({'value': '4', 'text': 'CIOOS'})
-    return homepages
+def append_to_homepages(homepages=None):
+    """Options for the homepage-layout picker on /ckan-admin/config.
+
+    CKAN 2.10 dropped homepage styles from core: the admin view no longer
+    passes a `homepages` list and core ships no home/layout*.html, so the old
+    signature - append CIOOS's option to core's list - left the template
+    referencing an undefined name and the admin config page 500ing.
+
+    The list is built here instead, from the layouts this extension actually
+    provides. `homepages` is still accepted so any caller still passing core's
+    list keeps working.
+    """
+    options = list(homepages) if homepages else [
+        {'value': '3', 'text': 'Map'},
+    ]
+    if not any(o.get('value') == '4' for o in options):
+        options.append({'value': '4', 'text': 'CIOOS'})
+    return options
 
 
 
