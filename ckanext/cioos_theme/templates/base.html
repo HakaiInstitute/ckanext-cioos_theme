@@ -71,7 +71,10 @@
          `ckan.cioos.turnstile_site_key`; js/turnstyle.js falls back to the
          Hakai catalogue's key if this is absent. The asset itself is emitted
          by h.render_assets('script') below, so this runs first. #}
-      <script>window.CIOOS_TURNSTILE_SITEKEY = {{ h.dump_json(h.cioos_get_turnstile_site_key()) }};</script>
+      {# tojson, not dump_json: inside a <script> body Jinja autoescapes the
+         quotes to &#34;, which is a JS syntax error. tojson is
+         autoescape-aware and escapes for script context. #}
+      <script>window.CIOOS_TURNSTILE_SITEKEY = {{ h.cioos_get_turnstile_site_key() | tojson }};</script>
       {% asset 'ckanext-cioos_theme/turnstile' %}
     {% endblock -%}
     {% block body_extras -%}

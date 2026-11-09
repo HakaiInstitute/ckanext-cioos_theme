@@ -534,8 +534,11 @@ class Cioos_ThemePlugin(plugins.SingletonPlugin, DefaultTranslation):
         # Cloudflare Turnstile site keys are per-domain, so every deployment
         # needs its own. The default is the Hakai catalogue's key, which is
         # what js/turnstyle.js used to hardcode.
-        return toolkit.config.get(
-            'ckan.cioos.turnstile_site_key', TURNSTILE_SITE_KEY_DEFAULT)
+        # `or` rather than config.get's default argument: this key is in
+        # update_config_schema, so it exists as an editable option with an
+        # empty value and config.get returns '' instead of the fallback.
+        return (toolkit.config.get('ckan.cioos.turnstile_site_key')
+                or TURNSTILE_SITE_KEY_DEFAULT)
 
     def get_helpers(self):
         return {
