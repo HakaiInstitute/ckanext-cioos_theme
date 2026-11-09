@@ -494,17 +494,25 @@ class Cioos_ThemePlugin(plugins.SingletonPlugin, DefaultTranslation):
 
     def update_config_schema(self, schema):
 
+        # fluent_text is passed an empty schema, not None. There is no
+        # scheming dataset schema in the admin-config context, but the
+        # validator dereferences it unguarded -
+        #   if not schema.get('draft_fields_required', True)
+        # - so None raises AttributeError and the save 500s. {} gives
+        # the intended default: config options are never drafts, so
+        # required fields stay enforced. (`field` may stay None; that
+        # one is guarded.)
         ignore_missing = toolkit.get_validator('ignore_missing')
         fluent_text = toolkit.get_validator('fluent_text')
         boolean_validator = toolkit.get_validator('boolean_validator')
 
         schema.update({
-            'ckan.site_title': [ignore_missing, fluent_field_default(None, None), fluent_text(None, None)],
-            'ckan.site_heading': [ignore_missing, fluent_field_default(None, None), fluent_text(None, None)],
-            'ckan.site_description': [ignore_missing, fluent_field_default(None, None), fluent_text(None, None)],
-            'ckan.site_about': [ignore_missing, fluent_field_default(None, None), fluent_text(None, None)],
-            'ckan.site_intro_text': [ignore_missing, fluent_field_default(None, None), fluent_text(None, None)],
-            'ckan.site_logo_translated': [ignore_missing, fluent_field_default(None, None), fluent_text(None, None)],
+            'ckan.site_title': [ignore_missing, fluent_field_default(None, None), fluent_text(None, {})],
+            'ckan.site_heading': [ignore_missing, fluent_field_default(None, None), fluent_text(None, {})],
+            'ckan.site_description': [ignore_missing, fluent_field_default(None, None), fluent_text(None, {})],
+            'ckan.site_about': [ignore_missing, fluent_field_default(None, None), fluent_text(None, {})],
+            'ckan.site_intro_text': [ignore_missing, fluent_field_default(None, None), fluent_text(None, {})],
+            'ckan.site_logo_translated': [ignore_missing, fluent_field_default(None, None), fluent_text(None, {})],
             'ckan.site_home_url': [ignore_missing, url_validator_with_port],
             # CKAN 2.10 dropped homepage styles from core, which took
             # ckan.homepage_style out of the editable config schema.
