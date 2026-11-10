@@ -205,6 +205,32 @@ dd {
   margin-left: 0;
 }
 
+/* --- Date range input group ----------------------------------------------
+ *
+ * bootstrap-datepicker styles `.input-daterange` for Bootstrap 3's
+ * table-based input groups: it pulls every addon 5px into its neighbours and
+ * drops their left and right borders, so the cells butt together into one
+ * continuous box.
+ *
+ *   .input-daterange .input-group-addon {
+ *     border-width: 1px 0; margin-left: -5px; margin-right: -5px;
+ *   }
+ *
+ * Bootstrap 5 lays input groups out with flexbox and already overlaps the
+ * borders itself - `margin-left: -1px` on every child after the first - so
+ * the two are additive. BS5's rule outweighs the -5px for the later children,
+ * but nothing overrides it on the first, so the calendar icon hangs 5px off
+ * the left edge of the group and the first input laps over it.
+ *
+ * Three classes deep because the datepicker's own stylesheet loads after
+ * this one.
+ */
+.input-group.input-daterange .input-group-text {
+  margin-left: 0;
+  margin-right: 0;
+  border-width: 1px;
+}
+
 /* --- Panels --------------------------------------------------------------
  *
  * Bootstrap 5 replaced panels with cards, but ckanext-scheming's subfield
