@@ -14,6 +14,106 @@ $mamawidth: 900px;
 $teenbreak: 770px;
 $teenwidth: 100%;
 
+/* =====================================================
+   CKAN 2.10 spacing
+   =====================================================
+
+   CKAN 2.10 rebased its spacing on Bootstrap 5's rem scale and handed the
+   headings over to Bootstrap's fluid type, which shrank every box by 6px and
+   collapsed the space above every section heading to nothing:
+
+                      2.9                      2.10+
+     h1/h2/h3         28/21/18px, 700          fluid calc(), 600
+     h1-h6 margin     20px (10px on h4-h6)     0 top, 0.5rem bottom
+     .module-content  30px                     1.5rem  (24px)
+     .module-heading  10px 25px                0.5rem 25px (8px)
+     .page-header     30px 0 20px, 9px pad     1.5rem top, nothing else
+
+   None of that is a Bootstrap 3 leftover to be ported - it is a deliberate
+   restyle upstream, and these sites are not adopting it. Pin the old values.
+   Anything with more specificity (.title h1, .masthead hgroup h1, .module h1)
+   is unaffected. */
+h1, h2, h3, h4, h5, h6 {
+  font-weight: 700;
+  margin-bottom: 10px;
+}
+
+h1, h2, h3 {
+  margin-top: 20px;
+}
+
+h4, h5, h6 {
+  margin-top: 10px;
+}
+
+h1, h2, h3, h4 {
+  line-height: 1.5;
+}
+
+h5, h6 {
+  line-height: 1.1;
+}
+
+h1 { font-size: 28px; }
+h2 { font-size: 21px; }
+h3 { font-size: 18px; }
+h4 { font-size: 14px; }
+h5 { font-size: 14px; }
+h6 { font-size: 12px; }
+
+.module-content {
+  padding: 30px;
+}
+
+.module-heading {
+  padding: 10px 25px;
+}
+
+.page-header {
+  margin: 30px 0 20px;
+  padding-bottom: 9px;
+}
+
+.page-header.module-content {
+  padding-top: 15px;
+  padding-bottom: 0;
+}
+
+.module > .page-header {
+  margin-top: 15px;
+}
+
+/* Facet and sidebar links. CKAN 2.10 took these from 7px to 10px of vertical
+   padding but left the -7px margin that is meant to cancel the surrounding
+   `.nav-simple > li` padding, so every row grew by 6px and the hover highlight
+   overhangs the item by 3px top and bottom. Longhands, so the padding-left /
+   padding-right rule that follows upstream still applies. */
+.module-narrow .nav-item > a,
+.module-narrow .nav-aside li a {
+  padding-top: 7px;
+  padding-bottom: 7px;
+  line-height: 1.42857143;
+}
+
+/* The grid moved too. Bootstrap 3 put 15px of padding on every column and
+   pulled the row back by the same amount; Bootstrap 5 does it through
+   `--bs-gutter-x`, which defaults to 1.5rem (12px a side), and CKAN narrows
+   containers further to 0.75rem (6px a side). Setting the variable restores
+   the 30px gutter without reintroducing the Bootstrap 3 rules. */
+.row {
+  --bs-gutter-x: 30px;
+}
+
+.container,
+.container-fluid,
+.container-sm,
+.container-md,
+.container-lg,
+.container-xl,
+.container-xxl {
+  --bs-gutter-x: 30px;
+}
+
 .media-heading {
   font-size: 16px;
   color: #333333;
