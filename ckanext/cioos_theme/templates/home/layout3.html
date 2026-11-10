@@ -64,8 +64,8 @@
         <h3 class="heading">{{ _("Search by Location") }}</h3>
         <p> To perform a spatial search, define your search area using the draw tool</p>
       </div>
-    <div class="box">
-  	  {% snippet "spatial/snippets/spatial_query.html" , 
+    <div class="box px-0">
+  	  {% snippet "spatial/snippets/spatial_query.html" ,
         default_extent= h.spatial_default_extent(),
         dataset_extents_url= h.cioos_get_dataset_extents_url(q=c.get('q'), fields=c.fields, bbox_values=dict(request.args).get('ext_bbox'), output='json'),
         ra_extents_url=h.cioos_get_ra_extents_url()
