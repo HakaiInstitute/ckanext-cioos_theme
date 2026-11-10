@@ -1,0 +1,176 @@
+/* CKAN 2.10/2.12 compatibility.
+ *
+ * Not theming - these are places where CKAN's own restyle for Bootstrap 5
+ * changed measurements or dropped rules that the 2.9 layout depended on.
+ * Site colour and layout belong in the per-site stylesheet pointed at by
+ * `ckan.cioos.ra_css_path`, not here.
+ *
+ * This is loaded from base.html's `styles` block, after `base/main`, so it
+ * wins on ties. Unlike `ra_css_path` it goes through webassets and gets a
+ * content hash in its URL, so edits are never served stale.
+ */
+
+/* --- Spacing -------------------------------------------------------------
+ *
+ * CKAN 2.10 rebased its spacing on Bootstrap 5's rem scale and handed the
+ * headings to Bootstrap's fluid type. That is a deliberate restyle upstream,
+ * not a Bootstrap 3 leftover to be ported, and these sites are not adopting
+ * it:
+ *
+ *                        2.9                     2.10+
+ *   h1/h2/h3             28/21/18px, 700         fluid calc(), 600
+ *   h1-h6 margin         20px top (10 on h4-h6)  0 top, 0.5rem bottom
+ *   .module-content      30px                    1.5rem (24px)
+ *   .module-heading      10px 25px               0.5rem 25px (8px)
+ *   .page-header         30px 0 20px, 9px pad    1.5rem top, nothing else
+ *   .module>.page-header 15px                    0
+ *
+ * Anything with more specificity - .title h1, .masthead hgroup h1, .module h1
+ * - is unaffected.
+ */
+h1, h2, h3, h4, h5, h6 {
+  font-weight: 700;
+  margin-bottom: 10px;
+}
+
+h1, h2, h3 {
+  margin-top: 20px;
+}
+
+h4, h5, h6 {
+  margin-top: 10px;
+}
+
+h1, h2, h3, h4 {
+  line-height: 1.5;
+}
+
+h5, h6 {
+  line-height: 1.1;
+}
+
+h1 { font-size: 28px; }
+h2 { font-size: 21px; }
+h3 { font-size: 18px; }
+h4 { font-size: 14px; }
+h5 { font-size: 14px; }
+h6 { font-size: 12px; }
+
+.module-content {
+  padding: 30px;
+}
+
+.module-heading {
+  padding: 10px 25px;
+}
+
+.page-header {
+  margin: 30px 0 20px;
+  padding-bottom: 9px;
+}
+
+.page-header.module-content {
+  padding-top: 15px;
+  padding-bottom: 0;
+}
+
+.module > .page-header {
+  margin-top: 15px;
+}
+
+/* --- Grid ----------------------------------------------------------------
+ *
+ * Bootstrap 3 put 15px of padding on every column and pulled the row back by
+ * the same amount. Bootstrap 5 does it through `--bs-gutter-x`, which
+ * defaults to 1.5rem (12px a side), and CKAN narrows containers further to
+ * 0.75rem (6px a side). Setting the variable restores the 30px gutter without
+ * reintroducing the Bootstrap 3 rules.
+ */
+.row {
+  --bs-gutter-x: 30px;
+}
+
+.container,
+.container-fluid,
+.container-sm,
+.container-md,
+.container-lg,
+.container-xl,
+.container-xxl {
+  --bs-gutter-x: 30px;
+}
+
+/* --- Facet and sidebar links ---------------------------------------------
+ *
+ * CKAN 2.10 took these from 7px to 10px of vertical padding but kept the
+ * -7px margin that cancels the surrounding `.nav-simple > li` padding, so
+ * every row grew by 6px and the hover highlight overhangs its item by 3px top
+ * and bottom. Longhands, so upstream's padding-left/right rule still applies.
+ */
+.module-narrow .nav-item > a,
+.module-narrow .nav-aside li a {
+  padding-top: 7px;
+  padding-bottom: 7px;
+  line-height: 1.42857143;
+}
+
+/* --- Masthead search -----------------------------------------------------
+ *
+ * CKAN 2.10 dropped its `.masthead .site-search` sizing rules, so the box has
+ * to be sized here now. What replaced them - `.masthead .main-navbar
+ * .site-search button` - assumes core's own markup, where the submit button
+ * is a flex sibling of the input. header.html uses the `simple-input`
+ * variant, which positions the button absolutely inside the field, so core's
+ * -50px nudge would drag the magnifier out of the box.
+ */
+.masthead .site-search {
+  margin: 4px 8px 4px 0;
+}
+
+.masthead .site-search input {
+  width: 200px;
+  padding: 5px 10px;
+}
+
+.masthead .main-navbar .site-search button {
+  display: block;
+  margin-left: 0;
+}
+
+/* --- Panels --------------------------------------------------------------
+ *
+ * Bootstrap 5 replaced panels with cards, but ckanext-scheming's subfield
+ * display snippets still emit `.panel`/`.panel-heading`/`.panel-body`, and
+ * the per-site `.additional-info` rules key off them. Rather than fork four
+ * upstream templates, restore the parts of Bootstrap 3's panel that CKAN 2.9
+ * used to supply, so repeating and composite subfields - responsible parties,
+ * temporal and vertical extent - keep their framing.
+ */
+.panel {
+  margin-bottom: 20px;
+  background-color: #fff;
+  border: 1px solid transparent;
+  border-radius: 4px;
+  box-shadow: 0 1px 1px rgba(0, 0, 0, 0.05);
+}
+
+.panel-default {
+  border-color: #ddd;
+}
+
+.panel-heading {
+  padding: 10px 15px;
+  border-bottom: 1px solid transparent;
+  border-top-left-radius: 3px;
+  border-top-right-radius: 3px;
+}
+
+.panel-default > .panel-heading {
+  color: #333333;
+  background-color: #f5f5f5;
+  border-color: #ddd;
+}
+
+.panel-body {
+  padding: 15px;
+}

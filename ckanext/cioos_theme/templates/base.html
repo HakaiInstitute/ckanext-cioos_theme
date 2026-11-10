@@ -37,6 +37,11 @@
          "CKAN_AppCtxGlobals object has no attribute 'main_css'". #}
       {% set theme = h.get_rtl_theme() if h.is_rtl_language() else g.theme %}
       {% asset theme %}
+      {# Fixes for CKAN's own Bootstrap 5 restyle - spacing, grid gutters,
+         panels. Shared by every site, so it goes through webassets and gets a
+         content hash; the per-site sheet below is a plain <link> and will be
+         served from cache for up to a week after it changes. #}
+      {% asset 'ckanext-cioos_theme/ckan_2_12_css' %}
     {% endblock %}
 
     {# render all assets included in styles block #}

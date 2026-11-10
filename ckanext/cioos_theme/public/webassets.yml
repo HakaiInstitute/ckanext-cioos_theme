@@ -1,3 +1,13 @@
+# Fixes for CKAN's own Bootstrap 5 restyle, not theming. Must load after
+# base/main to win on ties, hence the preload.
+ckan_2_12_css:
+  output: ckanext-cioos_theme/%(version)s_ckan_2_12.css
+  extra:
+    preload:
+      - base/main
+  contents:
+    - css/ckan_2_12.css
+
 bootstrap_datepicker_js:
   filter: rjsmin
   output: ckanext-cioos_theme/%(version)s_bootstrap_datepicker.js
