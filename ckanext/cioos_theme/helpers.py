@@ -356,8 +356,13 @@ def cioos_get_eovs(show_all=False):
     toolkit.h.cioos_get_facets(
         package_type='dataset',
         facet_list=['eov'])
+    # limit=0, not None. CKAN 2.10 changed what None falls back to: 2.9 used
+    # c.search_facets_limits, which only the search controller populates, so
+    # off a search page nothing was truncated. Since 2.10 it falls back to
+    # `search.facets.default` instead - 10 - which silently drops every EOV
+    # past the tenth most common. Zero is CKAN's "no limit".
     eov = toolkit.h.get_facet_items_dict(
-        'eov', toolkit.c.search_facets, limit=None, exclude_active=False)
+        'eov', toolkit.c.search_facets, limit=0, exclude_active=False)
 
     try:
         # retreave a copy of the choices list for the eov field

@@ -140,6 +140,48 @@ h6 { font-size: 12px; }
   line-height: 1.42857143;
 }
 
+/* --- Facet counts --------------------------------------------------------
+ *
+ * Bootstrap 3's `.badge` carried its own grey background. Bootstrap 5's has
+ * none - it expects a `.text-bg-*` or `.bg-*` alongside - but keeps the white
+ * text, so a bare `.badge` is white on white. CKAN only noticed inside
+ * `.module-narrow`, which it patches; the homepage EOV lists are not narrow
+ * modules, so their counts were invisible. `.item-count` is the only bare
+ * badge rendered, so scope it there and leave the modifiers alone.
+ */
+.badge.item-count {
+  background-color: #6E6E6E;
+  border-radius: 10px;
+}
+
+/* --- Definition lists ----------------------------------------------------
+ *
+ * Bootstrap 5's reboot adds a bottom margin to every `dd`, which Bootstrap 3
+ * did not, spreading the EOV and subfield lists out by 8px a row.
+ */
+dl {
+  margin-bottom: 20px;
+}
+
+dd {
+  margin-bottom: 0;
+}
+
+/* --- Masthead ------------------------------------------------------------
+ *
+ * 2.9 gave the masthead `padding: 10px 0`. 2.10 compiles it with Bootstrap's
+ * `p-2` helper - 8px on all four sides, and `!important` - and then nests a
+ * `.navbar` inside that adds another 8px top and bottom, so the bar is 6px
+ * taller and inset at the sides.
+ */
+.masthead {
+  padding: 10px 0 !important;
+}
+
+.masthead .navbar {
+  --bs-navbar-padding-y: 0;
+}
+
 /* --- Masthead search -----------------------------------------------------
  *
  * CKAN 2.10 dropped its `.masthead .site-search` sizing rules, so the box has

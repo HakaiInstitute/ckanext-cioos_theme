@@ -56,8 +56,14 @@
 
   <div class="container">
     <div class="row">
-      <h3 class="heading">{{ _("Search by Location") }}</h3>
-      <p> To perform a spatial search, define your search area using the draw tool</p>
+      {# Bootstrap 5 pads every direct child of a `.row` by half a gutter,
+         where Bootstrap 3 only padded `.col-*`. Without px-0 the heading and
+         its blurb sit 15px right of the box below them and of every other
+         heading on the page. #}
+      <div class="col-12 px-0">
+        <h3 class="heading">{{ _("Search by Location") }}</h3>
+        <p> To perform a spatial search, define your search area using the draw tool</p>
+      </div>
     <div class="box">
   	  {% snippet "spatial/snippets/spatial_query.html" , 
         default_extent= h.spatial_default_extent(),
