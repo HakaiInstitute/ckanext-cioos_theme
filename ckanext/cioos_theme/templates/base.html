@@ -6,7 +6,12 @@
 {% set lang = h.lang() %}
 <!--[if IE 9]> <html lang="{{ lang }}" class="ie9"> <![endif]-->
 <!--[if gt IE 8]><!-->
-<html lang="{{ lang }}">
+{# `js` is load-bearing, not decoration. CKAN 2.10 hides progressive-
+   enhancement controls with `.js .js-hide { display: none }` in CSS rather
+   than from JavaScript, so without it every `js-hide` element stays on
+   screen - the Go button beside "Order by", among others. Core sets it in
+   its own base.html; this block replaces that one. #}
+<html lang="{{ lang }}"{% if h.is_rtl_language() %} dir="rtl"{% endif %} class="js">
 <!--<![endif]-->
 {%- endblock -%}
 

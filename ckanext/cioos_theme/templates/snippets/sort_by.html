@@ -9,9 +9,9 @@ Example:
 
 #}
 {% set lang = h.lang() %}
-<span class="form-select mb-3 control-order-by">
+<span class="form-group control-order-by">
   <label for="field-order-by">{{ _('Order by') }}</label>
-  <select id="field-order-by" name="sort" class="form-control">
+  <select id="field-order-by" name="sort" class="form-control form-select">
     <option value="score desc, metadata_modified desc"{% if sort =='score desc, metadata_modified desc' %} selected="selected"{% endif %}>{{ _('Relevance') }}</option>
     <option value="title_{{lang}} asc"{% if sort=='title_{{lang}} asc' %} selected="selected"{% endif %}>{{ _('Name Ascending') }}</option>
     <option value="title_{{lang}} desc"{% if sort=='title_{{lang}} desc' %} selected="selected"{% endif %}>{{ _('Name Descending') }}</option>

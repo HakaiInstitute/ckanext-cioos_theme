@@ -20,7 +20,7 @@
             {% for item in list %}
             {% set href = h.url_for(controller='dataset', action='search', eov=item.name) %}
             {% set label = label_function(item) if label_function else item.display_name %}
-            {% set label_truncated = label|truncate(22) if not label_function else label %}
+            {% set label_truncated = label|truncate(22, True, '...', 0) if not label_function else label %}
             {% set count = count_label(item['count']) if count_label else ('%d' % item['count']) %}
             {# set img_url = item.image_display_url or h.url_for_static('/base/images/' + item.name + '.png') #}
             {% set img_url = item.image_display_url or h.url_for_static('/base/images/placeholder-group.png') %}

@@ -69,7 +69,7 @@ renders in a fresh context, so it is not inherited from the page.
 					{% for item in items %}
 					    {% set href = h.remove_url_param(name, item.name, extras=extras, alternative_url=alternative_url) if item.active else h.add_url_param(new_params={name: item.name}, extras=extras, alternative_url=alternative_url) %}
 					    {% set label = label_function(item) if label_function else item.display_name %}
-					    {% set label_truncated = label|truncate(22) if not label_function else label %}
+					    {% set label_truncated = label|truncate(22, True, '...', 0) if not label_function else label %}
 					    {% set count = count_label(item['count']) if count_label else ('%d' % item['count']) %}
 					    <li class="{{ nav_item_class or 'nav-item' }}{% if item.active %} active{% endif %}">
 						<a href="{{ href }}" title="{{ label if label != label_truncated else '' }}">
@@ -83,11 +83,15 @@ renders in a fresh context, so it is not inherited from the page.
 				</nav>
 
 				<p class="module-footer {{name + '-collapse collapse show' }}">
-				    {% if h.get_param_int('_%s_limit' % name) %}
-					{% if h.has_more_facets(name, search_facets) %}
-					    <a href="{{ h.remove_url_param('_%s_limit' % name, replace=0, extras=extras, alternative_url=alternative_url) }}" class="read-more">{{ _('Show More {facet_type}').format(facet_type=title) }}</a>
-					{% endif %}
-				    {% else %}
+				    {# Keyed off has_more_facets, matching core. The 2.9 version
+				       branched on `h.get_param_int('_%s_limit' % name)`, which
+				       relied on that helper defaulting to 10 when the parameter
+				       was absent. CKAN 2.10 changed the default to 0, so the
+				       condition inverted and every facet offered "Show Only
+				       Popular" when it had never been expanded. #}
+				    {% if h.has_more_facets(name, search_facets) %}
+					<a href="{{ h.remove_url_param('_%s_limit' % name, replace=0, extras=extras, alternative_url=alternative_url) }}" class="read-more">{{ _('Show More {facet_type}').format(facet_type=title) }}</a>
+				    {% elif '_%s_limit' % name in request.args %}
 					<a href="{{ h.remove_url_param('_%s_limit' % name, extras=extras, alternative_url=alternative_url) }}" class="read-more">{{ _('Show Only Popular {facet_type}').format(facet_type=title) }}</a>
 				    {% endif %}
 				</p>

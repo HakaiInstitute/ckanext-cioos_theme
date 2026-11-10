@@ -65,7 +65,7 @@
                         {{ _('Edit') }}
                       </a>
                       <h3 class="dataset-heading">
-                        {{ h.link_to(title|truncate(truncate_title), h.url_for(controller='dataset', action='read', id=package.name)) }}
+                        {{ h.link_to(title|truncate(truncate_title, True, '...', 0), h.url_for(controller='dataset', action='read', id=package.name)) }}
                         {% if package.get('state', '').startswith('draft') %}
                           <span class="badge text-bg-info">{{ _('Draft') }}</span>
                         {% elif package.get('state', '').startswith('deleted') %}

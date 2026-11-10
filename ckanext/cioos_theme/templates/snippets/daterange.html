@@ -22,8 +22,13 @@
          <div class="input-group-text input-group-addon">{{ _(' to ')}}</div>
          <input type='text' id='datepickerend' class="form-control datepicker" />
       </div>
-      <input class="form-check-input module-content" type="checkbox" value="true" id="datepickernullrange">
-      <label id="datepickernullrangelabel" for="datepickernullrange">{{ _('Show blank range') }}</label>
+      {# No `module-content` here. It never meant anything on an input, but
+         Bootstrap 5's `form-check-input` sets `appearance: none`, so the 30px
+         of padding CKAN puts on `.module-content` now inflates the checkbox
+         into a blank 70px square. Under Bootstrap 3 the control stayed native
+         and ignored the padding. #}
+      <input class="form-check-input" type="checkbox" value="true" id="datepickernullrange">
+      <label class="form-check-label" id="datepickernullrangelabel" for="datepickernullrange">{{ _('Show blank range') }}</label>
     </div>
 </section>
 
