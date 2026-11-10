@@ -1,50 +1,61 @@
 {% block header_wrapper %}
-<header class="navbar navbar-static-top masthead">
+{# CKAN 2.10 moved the navbar one level in: `.masthead` is now only the
+   coloured wrapper and a separate `<nav class="navbar">` sits inside it. Core's
+   layout rules are written as `.masthead .navbar .logo img`,
+   `.masthead .main-navbar ul li a` and so on, so putting `masthead` and
+   `navbar` on the same element - which is what Bootstrap 3 wanted - leaves the
+   logo unsized and the nav links unspaced. Keep this nesting in step with
+   ckan/templates/header.html. #}
+<header class="masthead">
   {% block header_debug %} {% if g.debug and not g.debug_supress_header %}
-  <div class="debug">Controller : {{ c.controller }}<br/>Action : {{ c.action }}</div>
+  <div class="debug">Blueprint : {{ g.blueprint }}<br/>View : {{ g.view }}</div>
   {% endif %} {% endblock %}
   <div class="container">
-    <div class="navbar-right">
-      <button data-target="#main-navigation-toggle" data-toggle="collapse" class="navbar-toggle collapsed" type="button" aria-label="expand or collapse" aria-expanded="false">
-        <span class="sr-only">{{ _('Toggle navigation') }}</span>
+    <nav class="navbar navbar-expand-lg navbar-light">
+      <hgroup class="{{ g.header_class }}">
+        {% block header_logo %} {% if h.url_for_static_or_external(h.scheming_language_text(h.cioos_load_json(g.site_logo_translated or g.site_logo))) %}
+        <a class="logo" href="{{ h.url_for('home.index') }}">
+          <img src="{{ h.url_for_static_or_external(h.scheming_language_text(h.cioos_load_json(g.site_logo_translated or g.site_logo))) }}" alt="{{ g.site_title }}" title="{{ g.site_title }}" />
+        </a>
+        {% else %}
+        <h1>
+          <a href="{{ h.url_for('home.index') }}">{{ g.site_title }}</a>
+        </h1>
+        {% if g.site_description %}
+        <h2>{{ g.site_description }}</h2>{% endif %} {% endif %} {% endblock %}
+      </hgroup>
+
+      <button data-bs-target="#main-navigation-toggle" data-bs-toggle="collapse" class="navbar-toggler collapsed" type="button" aria-controls="main-navigation-toggle" aria-label="{{ _('Toggle navigation') }}" aria-expanded="false">
+        <span class="visually-hidden">{{ _('Toggle navigation') }}</span>
         <span class="fa fa-bars"></span>
       </button>
-    </div>
-    <hgroup class="{{ g.header_class }} navbar-left">
-      {% block header_logo %} {% if h.url_for_static_or_external(h.scheming_language_text(h.cioos_load_json(g.site_logo_translated or g.site_logo))) %}
-      <a class="logo" href="{{ h.url_for('home.index') }}">
-        <img src="{{ h.url_for_static_or_external(h.scheming_language_text(h.cioos_load_json(g.site_logo_translated or g.site_logo))) }}" alt="{{ g.site_title }}" title="{{ g.site_title }}" />
-      </a>
-      {% else %}
-      <h1>
-        <a href="{{ h.url_for('home.index') }}">{{ g.site_title }}</a>
-      </h1>
-      {% if g.site_description %}
-      <h2>{{ g.site_description }}</h2>{% endif %} {% endif %} {% endblock %}
-    </hgroup>
 
-    <div class="collapse navbar-collapse" id="main-navigation-toggle">
-      {% block header_site_navigation %}
-      <nav class="section navigation">
-        <ul class="nav nav-pills">
-          {% block header_site_navigation_tabs %}
-          {{ h.build_nav_main(
-          ('dataset.search', _('Datasets')),
-          ('resorg.index', _('Responsible Organizations')),
-          ('home.about', _('About')) ) }}
-          {% endblock %}
-        </ul>
-      </nav>
-      {% endblock %} {% block header_site_search %}
-      <form class="section site-search simple-input" action="{% url_for 'dataset.search' %}" method="get">
-        <div class="field">
-          <label for="field-sitewide-search">{% block header_site_search_label %}{{ _('Search Datasets') }}{% endblock %}</label>
-          <input id="field-sitewide-search" type="text" class="form-control" name="q" placeholder="{{ _('Search') }}" />
-          <button class="btn-search" type="submit"><i class="fa fa-search"></i></button>
+      {# `main-navbar` is what core hangs the link spacing and search-button
+         offset off; `navigation`/`nav-pills` is what the CIOOS colour rules in
+         cioos_theme.css still key on. Both have to be here. #}
+      <div class="main-navbar collapse navbar-collapse" id="main-navigation-toggle">
+        {% block header_site_navigation %}
+        <div class="section navigation ms-auto">
+          <ul class="nav nav-pills navbar-nav mb-2 mb-lg-0">
+            {% block header_site_navigation_tabs %}
+            {{ h.build_nav_main(
+            ('dataset.search', _('Datasets')),
+            ('resorg.index', _('Responsible Organizations')),
+            ('home.about', _('About')) ) }}
+            {% endblock %}
+          </ul>
         </div>
-      </form>
-      {% endblock %}
-    </div>
+        {% endblock %} {% block header_site_search %}
+        <form class="section site-search simple-input" action="{% url_for 'dataset.search' %}" method="get">
+          <div class="field">
+            <label for="field-sitewide-search">{% block header_site_search_label %}{{ _('Search Datasets') }}{% endblock %}</label>
+            <input id="field-sitewide-search" type="text" class="form-control" name="q" placeholder="{{ _('Search') }}" aria-label="{{ _('Search Datasets') }}" />
+            <button class="btn-search" type="submit" aria-label="{{ _('Submit') }}"><i class="fa fa-search"></i></button>
+          </div>
+        </form>
+        {% endblock %}
+      </div>
+    </nav>
   </div>
 </header>
 {% endblock %}

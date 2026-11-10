@@ -3,7 +3,7 @@
     {% block item_inner %}
       {% block image %}
         <a class="media-image" href="{{ h.url_for(controller='group', action='read', id=group.name) }}">
-          <img src="{{ group.image_display_url or h.url_for_static('/base/images/placeholder-group.png') }}" alt="{{ group.name }}" class="media-image img-responsive">
+          <img src="{{ group.image_display_url or h.url_for_static('/base/images/placeholder-group.png') }}" alt="{{ group.name }}" class="media-image img-fluid">
         </a>
       {% endblock %}
       {% block title %}

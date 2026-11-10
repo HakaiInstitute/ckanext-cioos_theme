@@ -32,11 +32,11 @@
                   <th></th>
                   <th class="table-actions">
                     <div class="btn-group">
-                      <button name="bulk_action.public" value="public" class="btn btn-default" type="submit">
+                      <button name="bulk_action.public" value="public" class="btn btn-secondary" type="submit">
                         <i class="fa fa-eye"></i>
                         {{ _('Make public') }}
                       </button>
-                      <button name="bulk_action.private" value="private" class="btn btn-default" type="submit">
+                      <button name="bulk_action.private" value="private" class="btn btn-secondary" type="submit">
                         <i class="fa fa-eye-slash"></i>
                         {{ _('Make private') }}
                       </button>
@@ -61,18 +61,18 @@
                       <input type="checkbox" name="dataset_{{ package.id }}">
                     </td>
                     <td class="context">
-                      <a href="{% url_for controller='dataset', action='edit', id=package.name %}" class="edit pull-right">
+                      <a href="{% url_for controller='dataset', action='edit', id=package.name %}" class="edit float-end">
                         {{ _('Edit') }}
                       </a>
                       <h3 class="dataset-heading">
                         {{ h.link_to(title|truncate(truncate_title), h.url_for(controller='dataset', action='read', id=package.name)) }}
                         {% if package.get('state', '').startswith('draft') %}
-                          <span class="label label-info">{{ _('Draft') }}</span>
+                          <span class="badge text-bg-info">{{ _('Draft') }}</span>
                         {% elif package.get('state', '').startswith('deleted') %}
-                          <span class="label label-danger">{{ _('Deleted') }}</span>
+                          <span class="badge text-bg-danger">{{ _('Deleted') }}</span>
                         {% endif %}
                         {% if package.private %}
-                          <span class="label label-danger">{{ _('Private') }}</span>
+                          <span class="badge text-bg-danger">{{ _('Private') }}</span>
                         {% endif %}
                       </h3>
                       {% if notes %}
@@ -103,7 +103,7 @@
 
         {#{% snippet 'snippets/simple_search.html', q=c.q, sort=c.sort_by_selected, placeholder=_('Search datasets...'), extra_sort=[(_('Last Modified'), 'data_modified asc')], input_class='search-normal', form_class='search-aside' %}#}
         {% for facet in c.facet_titles %}
-          {{ h.snippet('snippets/facet_list.html', title=c.facet_titles[facet], name=facet, extras={'id':c.group_dict.id}) }}
+          {{ h.snippet('snippets/facet_list.html', title=c.facet_titles[facet], name=facet, search_facets=search_facets, extras={'id':c.group_dict.id}) }}
         {% endfor %}
       {% endblock %}
     </aside>

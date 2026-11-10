@@ -7,7 +7,7 @@
 {% block primary_content_inner %}
   {% block package_description %}
     {% if pkg.private %}
-      <span class="dataset-private label label-inverse pull-right">
+      <span class="dataset-private badge badge-inverse float-end">
         <i class="fa fa-lock"></i>
         {{ _('Private') }}
       </span>
@@ -112,7 +112,7 @@
 
   <section id="dataset-contacts" class="additional-info">
     <h3>
-      <a class="section_hide_controle collapsed" data-toggle="collapse" href="#contacts-container" role="button" aria-expanded="false" aria-controls="contacts_info_list">
+      <a class="section_hide_controle collapsed" data-bs-toggle="collapse" href="#contacts-container" role="button" aria-expanded="false" aria-controls="contacts_info_list">
       {{ _('Contacts') }}<i class="fa"></i>
       </a>
     </h3>

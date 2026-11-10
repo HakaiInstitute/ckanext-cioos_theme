@@ -48,6 +48,6 @@
   {% for facet in c.facet_titles %}
     {# hide_empty is a local addition; search_facets and the dotted endpoint
        name come from upstream (the '{0}_search' form was pre-2.9 routing). #}
-    {{ h.snippet('snippets/facet_list.html', title=c.facet_titles[facet], name=facet, hide_empty="true", search_facets=c.search_facets, alternative_url=h.url_for('{0}.search'.format(c.dataset_type))) }}
+    {{ h.snippet('snippets/facet_list.html', title=c.facet_titles[facet], name=facet, hide_empty="true", search_facets=search_facets, alternative_url=h.url_for('{0}.search'.format(c.dataset_type))) }}
   {% endfor %}
 {% endblock %}
