@@ -100,6 +100,32 @@ h6 { font-size: 12px; }
   --bs-gutter-x: 30px;
 }
 
+/* Container widths moved at three of the four steps - and CKAN 2.10 added an
+ * xxl breakpoint at 1300px that widens the page by a further 30px, which 2.9
+ * had no equivalent for. Bootstrap 3 was fluid below 768px.
+ *
+ *   viewport   2.9     2.10+
+ *   >= 768     750     768
+ *   >= 992     970     992
+ *   >= 1200    1170    1170
+ *   >= 1300    1170    1200
+ */
+@media (min-width: 576px) and (max-width: 767.98px) {
+  .container { max-width: none; }
+}
+
+@media (min-width: 768px) {
+  .container { max-width: 750px; }
+}
+
+@media (min-width: 992px) {
+  .container { max-width: 970px; }
+}
+
+@media (min-width: 1200px) {
+  .container { max-width: 1170px; }
+}
+
 /* --- Facet and sidebar links ---------------------------------------------
  *
  * CKAN 2.10 took these from 7px to 10px of vertical padding but kept the
