@@ -231,6 +231,18 @@ dd {
   border-width: 1px;
 }
 
+/* The "show blank range" checkbox sits loose beside its label rather than in
+ * a `.form-check` wrapper. Bootstrap 5 gives `.form-check-input`
+ * `vertical-align: top` with a 0.25em top margin, which is right when the
+ * input floats inside a `.form-check` but not here: the per-site rule that
+ * indents this checkbox also sets `margin-top: 10px`, and against
+ * `vertical-align: top` that drops it 10px below the label instead of
+ * nudging it. Align to the text and let the margin be spacing again.
+ */
+#year_search_container .form-check-input {
+  vertical-align: middle;
+}
+
 /* --- Panels --------------------------------------------------------------
  *
  * Bootstrap 5 replaced panels with cards, but ckanext-scheming's subfield
