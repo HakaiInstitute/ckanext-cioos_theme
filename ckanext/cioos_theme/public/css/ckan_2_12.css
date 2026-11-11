@@ -243,16 +243,43 @@ dd {
   vertical-align: middle;
 }
 
+/* --- Buttons -------------------------------------------------------------
+ *
+ * CKAN 2.10 turned Bootstrap's $enable-shadows on, so every button picked up
+ * an inset white highlight and a drop shadow:
+ *
+ *   --bs-btn-box-shadow: inset 0 1px 0 rgba(255,255,255,.15),
+ *                        0 1px 1px rgba(0,0,0,.075)
+ *
+ * 2.9's buttons were flat. `:active` keeps its own shadow - that rule is a
+ * class plus a pseudo-class, so it still outranks this one.
+ *
+ * The line-height goes back to Bootstrap 3's, which is also what stops the
+ * resource list's full-height Explore button being a pixel taller than the
+ * row it sits in.
+ */
+.btn {
+  box-shadow: none;
+  --bs-btn-line-height: 1.42857143;
+}
+
 /* --- Keyword list --------------------------------------------------------
  *
  * CKAN 2.10 rewrote `.tag-list` and lost two things on the way: the `margin:
  * 0` that kept the <ul> from taking the browser's default 1em block margins,
  * and the `margin-right: 5px` on each <li> that separated one tag from the
  * next. Without them the keywords run together and the block sits too low.
+ *
+ * It also gained a grey fill that 2.9 did not have; the tags carry their own
+ * background and read better against white. The border stays - under
+ * Bootstrap 3 the box came from `table-bordered` in the markup, which in
+ * Bootstrap 5 only styles cells, so this rule is now the only thing drawing
+ * it.
  */
 .tag-list {
   margin: 0;
   list-style: none;
+  background-color: transparent;
 }
 
 .tag-list li {
