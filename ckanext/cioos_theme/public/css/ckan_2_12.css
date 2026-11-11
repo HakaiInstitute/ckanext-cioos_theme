@@ -243,6 +243,47 @@ dd {
   vertical-align: middle;
 }
 
+/* --- Keyword list --------------------------------------------------------
+ *
+ * CKAN 2.10 rewrote `.tag-list` and lost two things on the way: the `margin:
+ * 0` that kept the <ul> from taking the browser's default 1em block margins,
+ * and the `margin-right: 5px` on each <li> that separated one tag from the
+ * next. Without them the keywords run together and the block sits too low.
+ */
+.tag-list {
+  margin: 0;
+  list-style: none;
+}
+
+.tag-list li {
+  margin-right: 5px;
+}
+
+/* --- Resource format badges ----------------------------------------------
+ *
+ * The sprite that labels each resource with its format is sized entirely by
+ * the per-format rules, which set `width: 60px; height: 65px` and
+ * `transform: scale(0.53)`. None of that applies to a non-replaced inline
+ * element, and CKAN 2.10 dropped everything but `text-indent` and
+ * `background` from the base rule:
+ *
+ *   2.9   .format-label { display: inline-block; vertical-align: text-bottom;
+ *                         position: relative; top: 2px; width: 16px;
+ *                         height: 16px; ... }
+ *   2.10+ .format-label { text-indent: -900em; background: url(...) }
+ *
+ * So the span collapses to zero size and paints whatever slice of the sprite
+ * happens to sit at the origin, over the resource name. `.resource-item
+ * .format-label` still positions it absolutely, so only the box properties
+ * need restoring.
+ */
+.format-label {
+  display: inline-block;
+  vertical-align: text-bottom;
+  position: relative;
+  top: 2px;
+}
+
 /* --- Panels --------------------------------------------------------------
  *
  * Bootstrap 5 replaced panels with cards, but ckanext-scheming's subfield
