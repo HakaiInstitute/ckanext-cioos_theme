@@ -27,6 +27,9 @@ bootstrap_datepicker_css:
   contents:
     - js/datepicker/bootstrap-datepicker3.css
 
+# jquery.truncator supplies the $.fn.truncate that modules/truncate.js calls.
+# CKAN shipped it in core up to 2.9 and dropped it in 2.10, which left the
+# read more/less links on the dataset description silently not appearing.
 truncate_js:
   filter: rjsmin
   output: ckanext-cioos_theme/%(version)s_truncate.js
@@ -35,6 +38,7 @@ truncate_js:
       - base/main
       - vendor/jquery
   contents:
+    - js/vendor/jquery.truncator.js
     - js/modules/truncate.js
 
 turnstile:
