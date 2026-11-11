@@ -46,7 +46,7 @@
     <ul class="dropdown-menu">
       {% block resource_item_explore_links %}
       <li>
-        <a href="{{ url }}">
+        <a class="dropdown-item" href="{{ url }}">
           {% if not is_activity_archive and res.has_views %}
             <i class="fa fa-chart-bar"></i>
             {{ _('Preview') }}
@@ -58,7 +58,7 @@
       </li>
       {% if res.url and h.is_url(res.url) %}
       <li>
-        <a href="{{ res.url }}" class="resource-url-analytics" target="_blank">
+        <a class="dropdown-item resource-url-analytics" href="{{ res.url }}" target="_blank">
           {% if res.has_views or res.url_type == 'upload' %}
             <i class="fa fa-circle-down"></i>
             {{ _('Download') }}
@@ -71,7 +71,7 @@
       {% endif %}
       {% if can_edit %}
       <li>
-        <a href="{{ h.url_for(pkg.type ~ '_resource.edit', id=pkg.name, resource_id=res.id) }}">
+        <a class="dropdown-item" href="{{ h.url_for(pkg.type ~ '_resource.edit', id=pkg.name, resource_id=res.id) }}">
           <i class="fa fa-pen-to-square"></i>
           {{ _('Edit') }}
         </a>

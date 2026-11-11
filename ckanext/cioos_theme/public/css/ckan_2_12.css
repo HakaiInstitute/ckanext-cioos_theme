@@ -257,8 +257,20 @@ dd {
  * The line-height goes back to Bootstrap 3's, which is also what stops the
  * resource list's full-height Explore button being a pixel taller than the
  * row it sits in.
+ *
+ * 2.10 also made `.btn` a flex container:
+ *
+ *   .btn { display: inline-flex; gap: 0.5rem; align-items: center; }
+ *
+ * which re-centres a button's icon against its label and replaces the
+ * whitespace between them with a 0.5rem gap. 2.9's buttons were
+ * `inline-block`, so the icon sat on the text baseline. Going back to that
+ * leaves `gap` and `align-items` inert - no need to unset them. inline-block
+ * rather than inline: identical for <button>, but <a class="btn"> needs it
+ * for its padding and height to apply.
  */
 .btn {
+  display: inline-block;
   box-shadow: none;
   --bs-btn-line-height: 1.42857143;
 }
