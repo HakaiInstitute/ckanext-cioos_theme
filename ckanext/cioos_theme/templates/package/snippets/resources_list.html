@@ -12,11 +12,17 @@ Example:
 #}
 <section id="dataset-resources" class="resources">
   <h3>{{ _('Data and Resources') }}</h3>
+  {# Deliberately outside resource_list_inner. ckanext-activity overrides that
+     block and re-renders the loop itself, passing `can_edit` straight through
+     without ever computing it - so with the set inside the block it resolves
+     to undefined and the Edit entry in each resource's Explore menu silently
+     disappears for anyone who can edit. A top-level set in the parent runs
+     before the block is called, so the override sees it. #}
+  {% set can_edit = h.check_access('package_update', {'id':pkg.id }) and not is_activity_archive %}
   {% block resource_list %}
     {% if resources %}
       <div class="list-group row {% block resource_list_class %}resource-list{% endblock %}">
         {% block resource_list_inner %}
-          {% set can_edit = h.check_access('package_update', {'id':pkg.id }) and not is_activity_archive %}
           {% for resource in resources %}
             {% snippet 'package/snippets/resource_item.html', pkg=pkg, res=resource, can_edit=can_edit, is_activity_archive=is_activity_archive %}
           {% endfor %}
