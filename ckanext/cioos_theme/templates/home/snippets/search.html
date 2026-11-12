@@ -1,7 +1,7 @@
 {% set tags = h.get_facet_items_dict('tags', search_facets, limit=3) %}
 {% set placeholder = _('E.g. temperature') %}
 
-<h3 class="cioos-search heading">{{ _("Search By Keyword") }}</h3>
+<h2 class="cioos-search heading">{{ _("Search By Keyword") }}</h2>
 <div class="module-content box">
   <form class="search-form row mx-0" method="get" action="{% url_for controller='dataset', action='search' %}">
     <div class="col-md-3 col1"></div>

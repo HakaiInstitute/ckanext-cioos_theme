@@ -69,11 +69,14 @@ renders in a fresh context, so it is not inherited from the page.
 					{% for item in items %}
 					    {% set href = h.remove_url_param(name, item.name, extras=extras, alternative_url=alternative_url) if item.active else h.add_url_param(new_params={name: item.name}, extras=extras, alternative_url=alternative_url) %}
 					    {% set label = label_function(item) if label_function else item.display_name %}
-					    {% set label_truncated = label|truncate(22, True, '...', 0) if not label_function else label %}
+					    {# Full label; truncation is visual, via CSS. Cutting it here meant
+						       screen readers, in-page search and copy/paste only ever got
+						       "University of Briti...", the rest reachable solely through a
+						       title attribute assistive tech need not announce. #}
 					    {% set count = count_label(item['count']) if count_label else ('%d' % item['count']) %}
 					    <li class="{{ nav_item_class or 'nav-item' }}{% if item.active %} active{% endif %}">
-						<a href="{{ href }}" title="{{ label if label != label_truncated else '' }}">
-						    <span class="item-label">{{ label_truncated }}</span>
+						<a href="{{ href }}" title="{{ label }}">
+						    <span class="item-label">{{ label }}</span>
 						    <span class="d-none separator"> - </span>
 						    <span class="item-count badge">{{ count }}</span>
 						</a>

@@ -275,6 +275,42 @@ dd {
   --bs-btn-line-height: 1.42857143;
 }
 
+/* --- Support for this extension's own markup -----------------------------
+ *
+ * Not CKAN 2.12 fixes, but they accompany template changes in this same
+ * extension and have to apply whichever per-site stylesheet is loaded, so
+ * they cannot live in one of those.
+ *
+ * facet_list.html now renders the facet label in full instead of cutting it
+ * to 22 characters server-side, so that screen readers, in-page search and
+ * copy/paste get the real name. Truncation moves here, where it is only ever
+ * visual. `min-width: 0` is what lets a flex item shrink below its content
+ * width - without it the ellipsis never appears.
+ */
+.nav-facet .nav-item > a {
+  display: flex;
+  align-items: baseline;
+  gap: 0.35em;
+}
+
+.nav-facet .nav-item > a .item-label {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.nav-facet .nav-item > a .item-count {
+  flex: none;
+}
+
+/* The homepage had no h1 and started at h3. Its sections are h2 now, with a
+ * visually hidden h1 above them, which would otherwise take them from 18px
+ * to 21px. Keep the size they had. */
+.homepage .heading {
+  font-size: 18px;
+}
+
 /* --- Keyword list --------------------------------------------------------
  *
  * CKAN 2.10 rewrote `.tag-list` and lost two things on the way: the `margin:

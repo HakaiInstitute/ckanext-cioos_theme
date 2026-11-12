@@ -1,5 +1,9 @@
 <div role="main" class="hero">
   <div class="container">
+    {# The page needs an h1. Nothing else on the homepage is one: the site
+       title lives in the masthead logo as an <img>, and every section starts
+       at h3. Visually hidden because the logo already carries it on screen. #}
+    <h1 class="visually-hidden">{{ h.scheming_language_text(h.cioos_load_json(g.site_title)) }}</h1>
     {% block search %}
       {% snippet 'home/snippets/search.html', search_facets=search_facets %}
     {% endblock %}
@@ -8,7 +12,7 @@
   <div class="container">
     <div class="row">
       <div class="col-md-9 col2">
-        <h3 class="heading">{{ _('Ocean Variables') }}</h3>
+        <h2 class="heading">{{ _('Ocean Variables') }}</h2>
         <div class="module-content box">
           {% block eov_list %}
           {% set eov = h.cioos_get_eovs(show_all=True) %}
@@ -40,7 +44,7 @@
           {% endblock %}
         </div>
 
-        <h3 class="heading">{{ _('All Datasets') }}</h3>
+        <h2 class="heading">{{ _('All Datasets') }}</h2>
         <div class="module-content box">
           <b>View all <a style="font-size: 18px;" href="{{ h.url_for(controller='dataset', action='search') }}">{{h.cioos_count_datasets()}}</a> datasets</b>
         </div>
@@ -61,7 +65,7 @@
          its blurb sit 15px right of the box below them and of every other
          heading on the page. #}
       <div class="col-12 px-0">
-        <h3 class="heading">{{ _("Search by Location") }}</h3>
+        <h2 class="heading">{{ _("Search by Location") }}</h2>
         <p> To perform a spatial search, define your search area using the draw tool</p>
       </div>
     <div class="box px-0">
