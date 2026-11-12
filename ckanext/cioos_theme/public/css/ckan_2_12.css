@@ -304,6 +304,26 @@ dd {
   flex: none;
 }
 
+/* package_item.html renders the dataset title in full for the same reason,
+ * so the clamp is here. Two lines rather than one: at this width a cut after
+ * one line would lose more of the title than the 80 characters it replaces,
+ * and these titles carry the distinguishing part - region, instrument,
+ * provisional - at the end.
+ *
+ * The clamp is on the heading rather than the link because the link has to
+ * stay inline - the Private badge sits before it and the Draft and
+ * recent-views ones after, and making the link a block would put each on its
+ * own line. The cost is that a trailing badge on a title long enough to need
+ * a third line is clipped with it. Private, the one that matters on a public
+ * search page, leads and so is always on the first line. */
+.dataset-heading {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  overflow: hidden;
+}
+
 /* The homepage had no h1 and started at h3. Its sections are h2 now, with a
  * visually hidden h1 above them, which would otherwise take them from 18px
  * to 21px. Keep the size they had. */
