@@ -38,10 +38,16 @@
   {% endblock %}
   {% block resource_item_explore %}
   {% if not url_is_edit %}
-  <div class="dropdown btn-group col-2">
-    <button class="btn btn-primary dropdown-toggle w-100" data-bs-toggle="dropdown">
-      <i class="fa fa-share"></i>
-      {{ _('Explore') }}
+  <div class="dropdown btn-group resource-menu">
+    {# Clicking the resource name already opens it, so this is only "more
+       options" - a labelled icon rather than a wide Explore button. No
+       `dropdown-toggle` class: Bootstrap wires the menu up from the data
+       attribute, and the class would add a caret next to the dots. The
+       aria-label is what gives the button its accessible name once the text
+       is gone. #}
+    <button class="btn btn-primary resource-menu-toggle" data-bs-toggle="dropdown"
+            aria-expanded="false" aria-label="{{ _('More options for this resource') }}">
+      <i class="fa fa-ellipsis-vertical" aria-hidden="true"></i>
     </button>
     <ul class="dropdown-menu">
       {% block resource_item_explore_links %}
