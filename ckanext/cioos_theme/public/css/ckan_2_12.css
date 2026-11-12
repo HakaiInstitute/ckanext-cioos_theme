@@ -311,6 +311,47 @@ dd {
   font-size: 18px;
 }
 
+/* Facet headings are collapse toggles and now start closed, so the caret is
+ * the only thing saying a closed heading has anything under it. It is driven
+ * off aria-expanded rather than Bootstrap's `.collapsed` class so that the
+ * picture and what assistive tech is told can never disagree: one attribute,
+ * which Bootstrap keeps current as the section opens and shuts. */
+.module-heading-toggle {
+  display: block;
+}
+
+.module-heading-toggle .module-heading {
+  display: flex;
+  align-items: baseline;
+  gap: 0.4em;
+}
+
+.module-heading-toggle .module-heading > .module-heading-caret {
+  margin-left: auto;
+  font-size: 0.85em;
+  transition: transform 0.15s ease-in-out;
+}
+
+.module-heading-toggle[aria-expanded="true"] .module-heading-caret {
+  transform: rotate(180deg);
+}
+
+/* The heading is the control, so it has to take focus visibly. CKAN's own
+ * facet links get this from the per-site stylesheet; this one is new markup
+ * and would otherwise fall back to the UA ring, which is invisible against
+ * the heading's grey fill in several themes. */
+.module-heading-toggle:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: -2px;
+}
+
+/* Motion is decorative here - the caret's direction carries the meaning. */
+@media (prefers-reduced-motion: reduce) {
+  .module-heading-toggle .module-heading > .module-heading-caret {
+    transition: none;
+  }
+}
+
 /* --- Keyword list --------------------------------------------------------
  *
  * CKAN 2.10 rewrote `.tag-list` and lost two things on the way: the `margin:

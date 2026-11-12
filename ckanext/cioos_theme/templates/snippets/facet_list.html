@@ -53,19 +53,49 @@ renders in a fresh context, so it is not inherited from the page.
 	    {% block facet_list_item %}
 		<section class="{{ wrapper_class or 'module module-narrow module-shallow' }}">
 		    {% block facet_list_heading %}
-			<a style="color:inherit; text-decoration:none;" data-bs-toggle="collapse" data-bs-target=".{{name + '-collapse'}}" href="#{{name + '-collapse'}}" aria-expanded="true" aria-controls="{{name + '-collapse'}}">
+			{# Facets start closed. There are a dozen of them down this
+			   column and open they push the result list most of a screen
+			   down, so the default is the list of headings rather than the
+			   list of every value of everything.
+
+			   A facet the user has already filtered on stays open: closing
+			   it would hide an applied filter behind a heading that looks
+			   exactly like the eleven unapplied ones. CKAN puts each active
+			   facet in the query string - that is what `remove_url_param`
+			   below strips - so its presence there is the test.
+
+			   The tertiary variant is always open: `nav_class` replaces the
+			   list's classes wholesale, collapse ones included, so there is
+			   nothing there for the heading to toggle and a caret would
+			   promise something that never happens.
+
+			   Checked per block rather than once above because Jinja blocks
+			   do not read the enclosing scope; the same reason
+			   `facet_list_items` re-resolves `items`. #}
+			{% set expanded = within_tertiary or name in request.args %}
+			<a class="module-heading-toggle{{ '' if expanded else ' collapsed' }}" style="color:inherit; text-decoration:none;" data-bs-toggle="collapse" data-bs-target=".{{name + '-collapse'}}" href="#{{name + '-collapse'}}" aria-expanded="{{ 'true' if expanded else 'false' }}" aria-controls="{{name + '-collapse'}}">
 			<h2 class="module-heading">
-			    <i class="fa fa-filter"></i>
+			    <i class="fa fa-filter" aria-hidden="true"></i>
 			    {% set title = title or h.get_facet_title(name) %}
 			    {{ title }}
+			    {# The affordance. With everything closed by default a bare
+			       heading gives no sign it opens; the caret flips with
+			       aria-expanded, so the state is in one place. #}
+			    {% if not within_tertiary %}<i class="fa fa-chevron-down module-heading-caret" aria-hidden="true"></i>{% endif %}
 			</h2>
 		    </a>
 		    {% endblock %}
 		    {% block facet_list_items %}
 			{% with items = items or h.get_facet_items_dict(name, search_facets) %}
 			    {% if items %}
+				{% set expanded = within_tertiary or name in request.args %}
 				<nav aria-label="{{ title }}">
-				    <ul class="{{ nav_class or 'list-unstyled nav nav-simple nav-facet ' + name + '-collapse collapse show' }}">
+				    {# The id is what the heading's aria-controls and href
+				       have always pointed at - nothing carried it, so both
+				       referred to an element that did not exist. Bootstrap
+				       still toggles by the class, which also catches the
+				       footer below. #}
+				    <ul id="{{ name + '-collapse' }}" class="{{ nav_class or 'list-unstyled nav nav-simple nav-facet ' + name + '-collapse collapse' + (' show' if expanded else '') }}">
 					{% for item in items %}
 					    {% set href = h.remove_url_param(name, item.name, extras=extras, alternative_url=alternative_url) if item.active else h.add_url_param(new_params={name: item.name}, extras=extras, alternative_url=alternative_url) %}
 					    {% set label = label_function(item) if label_function else item.display_name %}
@@ -85,7 +115,7 @@ renders in a fresh context, so it is not inherited from the page.
 				    </ul>
 				</nav>
 
-				<p class="module-footer {{name + '-collapse collapse show' }}">
+				<p class="module-footer {{ name + '-collapse collapse' + (' show' if expanded else '') }}">
 				    {# Keyed off has_more_facets, matching core. The 2.9 version
 				       branched on `h.get_param_int('_%s_limit' % name)`, which
 				       relied on that helper defaulting to 10 when the parameter
