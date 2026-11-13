@@ -1,9 +1,24 @@
 {% ckan_extends %}
 
 {% block resource_content %}
-  {% block package_archive_notice %}
-    {{ super() }}
-  {% endblock %}
+  {# No `package_archive_notice` block here any more. CKAN 2.9 defined it in
+     core's resource_read.html, so re-declaring it and calling super() passed
+     the archive warning through. CKAN 2.10 moved the activity stream out to
+     ckanext-activity and the block went with it, into
+     package/resource_history.html - a different template, used only for the
+     old-version view. Nothing in this chain defines it any more, so super()
+     had no parent and every resource page died with
+
+       UndefinedError: there is no parent block called
+       'package_archive_notice'.
+
+     which rendered as a page with no stylesheets, because CKAN substitutes
+     the collected `{% asset %}` links into the head only once the render
+     finishes.
+
+     The notice still works: resource_history.html overrides resource_content,
+     defines the block with the warning in it, and calls super() to get this
+     one - so it wraps this template rather than needing anything from it. #}
   {% block resource_read_title %}<h1 class="page-heading" title="{{ h.resource_display_name(res) }}">
     {{ h.resource_display_name(res) | truncate(60) }}</h1>
   {% endblock %}
