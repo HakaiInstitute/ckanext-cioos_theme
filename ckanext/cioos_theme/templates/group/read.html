@@ -34,6 +34,36 @@
 
   <div class="filters">
     <div>
+      {# Location and Year, which this page was missing - /dataset/ gets them
+         from package/search.html and nothing added them here, so a group's
+         datasets could only be narrowed by the facet lists below.
+
+         The three values come from helpers rather than from the view's
+         extra_vars, which is what package/search.html uses and what a group
+         view does not supply. Same approach as home/layout3.html.
+
+         The extents overlay is scoped to this group by appending its
+         membership to the active filters: `groups` is the indexed field - the
+         resorg_groups_* ones hold titles for faceting, not names - so without
+         this the map would outline every dataset on the site while the
+         results list showed one.
+
+         Both widgets find the form themselves: each falls back to
+         `.search-form` when `#dataset-search` / `#dataset-search-form` is
+         absent, which is the case here, and appends its hidden ext_ inputs
+         to that. #}
+      {% snippet "spatial/snippets/spatial_query.html",
+        default_extent = h.spatial_default_extent(),
+        dataset_extents_url = h.cioos_get_dataset_extents_url(
+          q = q,
+          fields = (fields or []) + [('groups', group_dict.name)],
+          bbox_values = dict(request.args).get('ext_bbox'),
+          output = 'json'),
+        ra_extents_url = h.cioos_get_ra_extents_url()
+      %}
+
+      {% snippet "snippets/daterange.html" %}
+
       {% for facet in facet_titles %}
         {{ h.snippet('snippets/facet_list.html', title=facet_titles[facet], name=facet, hide_empty="true", search_facets=search_facets, extras={'id':group_dict.id}) }}
       {% endfor %}
