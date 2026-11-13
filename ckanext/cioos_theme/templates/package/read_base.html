@@ -114,6 +114,48 @@
 
   {% endblock %}
 
+  {# Ocean Variables. Moved out of the Additional Info table, which is
+     collapsed by default and sorted by schema order, so the one field on this
+     page that says what the dataset actually measures was two clicks away
+     between Scope and Topic Category. `eov` is excluded there now.
+
+     The schema is re-resolved rather than read from the page: `schema` is set
+     in scheming's read.html, and Jinja blocks do not see the enclosing scope.
+
+     Linked to the search the way Resource Type below does, since `eov` is a
+     facet - the values are choice keys like `particulateMatter`, so the link
+     carries the key and scheming_choices_label supplies the display text
+     (already language-resolved, hence no scheming_language_text here). #}
+  {% block package_eov %}
+    {% set eov_schema = h.scheming_get_dataset_schema(pkg.type) %}
+    {% set eov_field = h.scheming_field_by_name(eov_schema.dataset_fields, 'eov') if eov_schema else none %}
+    {% if eov_field and pkg.eov %}
+    <section class="module module-narrow module-shallow eov">
+      <h2 class="module-heading">
+        <i class="fa fa-water" aria-hidden="true"></i>
+        {{ h.scheming_language_text(eov_field.label) }}
+      </h2>
+      {# Markup copied from the Formats list below rather than from Resource
+         Type: both render at the same left edge, but Formats is the one that
+         is also a list of links. `module-content` deliberately not on the
+         <ul> - its padding would stack on nav-simple's and indent these 15px
+         further in than everything else in the sidebar. #}
+      <nav aria-label="{{ h.scheming_language_text(eov_field.label) }}">
+        <ul class="list-unstyled nav nav-simple">
+          {% for value in pkg.eov %}
+            {% set label = h.scheming_choices_label(eov_field.choices, value) %}
+            <li class="nav-item">
+              <a href="{{ h.add_url_param(new_params={'eov': value}, controller='dataset', action='search') }}" title="{{ label }}">
+                <span class="item-label">{{ label }}</span>
+              </a>
+            </li>
+          {% endfor %}
+        </ul>
+      </nav>
+    </section>
+    {% endif %}
+  {% endblock %}
+
   {% block package_license %}
     {% if pkg.license_id %}
     {% set licence = h.cioos_get_license_def(pkg.license_id, pkg.license_url, pkg.license_title) or {} %}
