@@ -5,7 +5,10 @@
 {% block head_extras -%}
   {{ super() }}
   {% set description = h.markdown_extract(h.scheming_language_text(pkg.notes))|forceescape %}
-  <meta property="og:title" content="{{ h.dataset_display_name(pkg) }} - {{ g.site_title }}">
+  {# Resolved, not raw: site_title is translated JSON, and unresolved this put
+     the whole {"fr": ..., "en": ...} blob into the preview card every time a
+     dataset was shared. Same fix as the masthead in header.html. #}
+  <meta property="og:title" content="{{ h.dataset_display_name(pkg) }} - {{ h.scheming_language_text(h.cioos_load_json(g.site_title)) }}">
   <meta property="og:description" content="{{ description|forceescape|trim }}">
 {% endblock -%}
 

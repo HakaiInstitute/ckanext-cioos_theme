@@ -13,16 +13,30 @@
   <div class="container">
     <nav class="navbar navbar-expand-lg navbar-light">
       <hgroup class="{{ g.header_class }}">
-        {% block header_logo %} {% if h.url_for_static_or_external(h.scheming_language_text(h.cioos_load_json(g.site_logo_translated or g.site_logo))) %}
+        {% block header_logo %}
+        {# site_title and site_description are stored as translated JSON, so
+           they have to be resolved before they are printed. The logo's src
+           already did that; its alt and title did not, and rendered the raw
+           {"fr": ..., "en": ...} blob into the page - which is what anyone
+           browsing with images off saw, and the first thing a screen reader
+           read on every page. The h1/h2 fallback had the same problem.
+
+           load_json passes non-strings straight through and returns its input
+           unchanged when it cannot parse, so a site storing a plain string
+           title still gets that string. #}
+        {% set site_title = h.scheming_language_text(h.cioos_load_json(g.site_title)) %}
+        {% set site_description = h.scheming_language_text(h.cioos_load_json(g.site_description)) if g.site_description else '' %}
+        {% set logo_url = h.url_for_static_or_external(h.scheming_language_text(h.cioos_load_json(g.site_logo_translated or g.site_logo))) %}
+        {% if logo_url %}
         <a class="logo" href="{{ h.url_for('home.index') }}">
-          <img src="{{ h.url_for_static_or_external(h.scheming_language_text(h.cioos_load_json(g.site_logo_translated or g.site_logo))) }}" alt="{{ g.site_title }}" title="{{ g.site_title }}" />
+          <img src="{{ logo_url }}" alt="{{ site_title }}" title="{{ site_title }}" />
         </a>
         {% else %}
         <h1>
-          <a href="{{ h.url_for('home.index') }}">{{ g.site_title }}</a>
+          <a href="{{ h.url_for('home.index') }}">{{ site_title }}</a>
         </h1>
-        {% if g.site_description %}
-        <h2>{{ g.site_description }}</h2>{% endif %} {% endif %} {% endblock %}
+        {% if site_description %}
+        <h2>{{ site_description }}</h2>{% endif %} {% endif %} {% endblock %}
       </hgroup>
 
       <button data-bs-target="#main-navigation-toggle" data-bs-toggle="collapse" class="navbar-toggler collapsed" type="button" aria-controls="main-navigation-toggle" aria-label="{{ _('Toggle navigation') }}" aria-expanded="false">
