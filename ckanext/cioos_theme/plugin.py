@@ -304,8 +304,10 @@ def render_basic_package_view(id):
 @toolkit.side_effect_free
 def dcat_dataset_show(up_func, context, data_dict):
 
-    parent_output = up_func(context, data_dict)
     _frame = toolkit.request.args.get('frame')
+    if _frame == 'schemaorg':
+        data_dict['profiles'] = ['schemaorg']
+    parent_output = up_func(context, data_dict)
     if _frame == 'schemaorg':
         frametext =   {
             "@context": {"@vocab": "http://schema.org/"},
@@ -524,6 +526,7 @@ class Cioos_ThemePlugin(plugins.SingletonPlugin, DefaultTranslation):
             'ckan.show_social_in_dataset_sidebar': [ignore_missing, boolean_validator],
             'ckan.hide_organization_in_breadcrumb': [ignore_missing, boolean_validator],
             'ckan.hide_organization_in_dataset_sidebar': [ignore_missing, boolean_validator],
+            'ckan.show_harvested_from_in_dataset_sidebar': [ignore_missing, boolean_validator],
             'ckan.show_language_picker_in_top_bar': [ignore_missing, boolean_validator],
             'ckan.show_language_picker_in_menu': [ignore_missing, boolean_validator],
             'ckan.cioos.turnstile_site_key': [ignore_missing],
@@ -732,9 +735,10 @@ class Cioos_ThemePlugin(plugins.SingletonPlugin, DefaultTranslation):
                 tags_dict = {"en": [], "fr": []}
 
             # update tag list by language
-            data_dict['tags_en'] = tags_dict.get('en', [])
-            data_dict['tags_fr'] = tags_dict.get('fr', [])
-            data_dict['tags'] = data_dict['tags_en'] + data_dict['tags_fr']
+            # remove duplicates by converting to a set and back to a list, also remove any empty string tags
+            data_dict['tags_en'] = list({tag.lower().strip() for tag in tags_dict.get('en', []) if tag})
+            data_dict['tags_fr'] = list({tag.lower().strip() for tag in tags_dict.get('fr', []) if tag})
+            data_dict['tags'] = list(set(data_dict['tags_en'] + data_dict['tags_fr']))
 
             # update citation by language
             citation_dict = cioos_helpers.load_json(data_dict.get('citation', '{}'))
@@ -908,6 +912,43 @@ class Cioos_ThemePlugin(plugins.SingletonPlugin, DefaultTranslation):
                 if resource_description and isinstance(resource_description, dict) and not res.get('description_translated'):
                     res['description_translated'] = resource_description
 
+            if data_dict.get('projects'):
+                data_dict['projects'] = cioos_helpers.load_json(data_dict.get('projects'))
+
+            # Solr StrField has a hard 32766-byte limit per term. A handful of
+            # records have responsible-party lists with the same individual
+            # repeated across many roles, which can push the JSON blob past
+            # that limit and break indexing. Only intervene when the limit is
+            # actually exceeded so other records are byte-for-byte unchanged.
+            SOLR_STR_FIELD_LIMIT = 32000
+            for field in ('metadata-point-of-contact', 'cited-responsible-party'):
+                value = data_dict.get(field)
+                if not value:
+                    continue
+                if isinstance(value, str):
+                    serialized = value
+                    parsed = cioos_helpers.load_json(value)
+                else:
+                    parsed = value
+                    try:
+                        serialized = json.dumps(value)
+                    except Exception as err:
+                        log.error('Failed to serialize %s for size check (%s): %s', field, data_dict.get('id', 'NO ID'), err)
+                        continue
+                if len(serialized.encode('utf-8')) <= SOLR_STR_FIELD_LIMIT:
+                    continue
+                try:
+                    grouped = self.group_by_ind_or_org(parsed)
+                    deduped = json.dumps(grouped)
+                except Exception as err:
+                    log.error('Failed to dedupe oversized %s for %s: %s', field, data_dict.get('id', 'NO ID'), err)
+                    data_dict.pop(field, None)
+                    continue
+                if len(deduped.encode('utf-8')) <= SOLR_STR_FIELD_LIMIT:
+                    data_dict[field] = deduped
+                else:
+                    log.warning('Dropping %s from Solr doc for %s: %d bytes after dedupe exceeds limit', field, data_dict.get('id', 'NO ID'), len(deduped.encode('utf-8')))
+                    data_dict.pop(field, None)
         except Exception as e:
             log.exception(e)
             raise e
@@ -1226,6 +1267,24 @@ class Cioos_ThemePlugin(plugins.SingletonPlugin, DefaultTranslation):
     # add organization extras to organization object in package.
     # this will make the show and search endpoints look the same
     def after_dataset_show(self, context, package_dict):
+        # Deduplicate keywords within each language for display
+        # This handles existing data that may have duplicate taxa keywords
+        if package_dict.get('type') == 'dataset':
+            keywords = package_dict.get('keywords', {})
+            if isinstance(keywords, dict):
+                for lang in ['en', 'fr']:
+                    if lang in keywords and isinstance(keywords[lang], list):
+                        seen = set()
+                        deduplicated = []
+                        for keyword in keywords[lang]:
+                            # normalize for comparison (case-insensitive)
+                            normalized = keyword.strip().lower() if isinstance(keyword, str) else str(keyword).strip().lower()
+                            if normalized and normalized not in seen:
+                                seen.add(normalized)
+                                deduplicated.append(keyword)
+                        keywords[lang] = deduplicated
+                package_dict['keywords'] = keywords
+        
         # if toolkit.request and toolkit.request.path.startswith('/dataset/'):
         #     try:
         #         del package_dict['harvest_document_content']

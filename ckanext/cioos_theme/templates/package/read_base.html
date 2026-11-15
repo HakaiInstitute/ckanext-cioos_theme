@@ -72,7 +72,8 @@
       {% snippet "snippets/social.html" %}
     {% endblock %}
   {% endif %}
-
+  
+  {% if g.show_harvested_from_in_dataset_sidebar.lower()|default('', 'true') == 'true' %}
   {% block harvest_source %}
   {% set organization = h.cioos_load_json(h.cioos_get_extra_value('harvest_source_organization', pkg)) %}
   {% set source_id = pkg.extras | selectattr("key","equalto","harvest_source_id") | map(attribute="value") | join('') %}
@@ -116,6 +117,7 @@
 
 
   {% endblock %}
+  {% endif %}
 
   {# Ocean Variables. Moved out of the Additional Info table, which is
      collapsed by default and sorted by schema order, so the one field on this
