@@ -77,10 +77,11 @@
     {%- block page %}{% endblock -%}
 
     {%- block scripts %}
-      {# Turnstile site keys are issued per domain. Set from
-         `ckan.cioos.turnstile_site_key`; js/turnstyle.js falls back to the
-         Hakai catalogue's key if this is absent. The asset itself is emitted
-         by h.render_assets('script') below, so this runs first. #}
+      {# Turnstile site keys are issued per domain, so this is per-site config
+         with no default - set `ckan.cioos.turnstile_site_key` to switch the
+         interstitial on. Empty and js/turnstyle.js returns immediately. The
+         asset itself is emitted by h.render_assets('script') below, so this
+         runs first. #}
       {# tojson, not dump_json: inside a <script> body Jinja autoescapes the
          quotes to &#34;, which is a JS syntax error. tojson is
          autoescape-aware and escapes for script context. #}

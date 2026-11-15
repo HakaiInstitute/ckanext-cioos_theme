@@ -46,11 +46,6 @@ log_auth = logging.getLogger(__name__ + '.auth')
 
 
 
-# The Hakai catalogue's Cloudflare Turnstile site key, which js/turnstyle.js
-# used to hardcode. Override it per deployment with
-# `ckan.cioos.turnstile_site_key`; keys are issued per domain.
-TURNSTILE_SITE_KEY_DEFAULT = '0x4AAAAAAB4xlu0mY5PvCeUb'
-
 show_responsible_organizations = toolkit.asbool(
     toolkit.config.get('cioos.show_responsible_organizations_facet', "True"))
 
@@ -539,14 +534,13 @@ class Cioos_ThemePlugin(plugins.SingletonPlugin, DefaultTranslation):
         return toolkit.config.get('ckan.cioos.ra_css_path')
 
     def get_turnstile_site_key(self):
-        # Cloudflare Turnstile site keys are per-domain, so every deployment
-        # needs its own. The default is the Hakai catalogue's key, which is
-        # what js/turnstyle.js used to hardcode.
-        # `or` rather than config.get's default argument: this key is in
-        # update_config_schema, so it exists as an editable option with an
-        # empty value and config.get returns '' instead of the fallback.
-        return (toolkit.config.get('ckan.cioos.turnstile_site_key')
-                or TURNSTILE_SITE_KEY_DEFAULT)
+        # Cloudflare Turnstile site keys are issued per domain, so there is no
+        # default a theme shared across every CIOOS deployment could sensibly
+        # carry: this returned the Hakai catalogue's key until the key moved
+        # out to per-site config. Empty means turnstyle.js leaves the page
+        # alone, so a site that has not set one gets no interstitial rather
+        # than a challenge pointing at someone else's domain.
+        return toolkit.config.get('ckan.cioos.turnstile_site_key') or ''
 
     def get_helpers(self):
         return {
