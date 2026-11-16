@@ -10,6 +10,10 @@
   {{ form.errors(error_summary) }}
 
   <form method='post' action="" id="admin-config-form" enctype="multipart/form-data">
+    {# Required since CKAN 2.10, which made CSRF protection mandatory. This
+       override predates that, so saving failed with "The CSRF token is
+       missing." Core's admin/config.html has the same line. #}
+    {{ h.csrf_input() }}
     {% block admin_form %}
 
       {{ form.input('ckan.site_title', id='field-ckan-site-title', label=_('Site Title'), value=data['ckan.site_title'], error=error, classes=['control-medium']) }}
@@ -23,7 +27,20 @@
       {# default page has an image upload input here. TODO: create custom image_upload snippet based on the image_upload macro in /ckan/ckan/templates/macros/form.html #}
       {{ form.input('ckan.site_logo_translated', id='field-ckan-site-logo', label=_('Site logo'), value=data['ckan.site_logo_translated'], error=error, classes=['control-medium']) }}
 
-      {{ form.image_upload(data, errors, is_upload_enabled=h.uploads_enabled(), is_url=is_url, is_upload=is_upload, upload_label = _("Site logo Don't USE"), url_label=_("Site logo Don't Use"),  field_url=field_url, field_upload='logo_upload', field_clear='clear_logo_upload' )}}
+      {# field_url was never set here, so form.image_upload fell back to
+         naming its input `url`. That is not an updatable config option,
+         so every save failed with "Configuration option(s) 'url' can
+         not be updated". Core sets it to ckan.site_logo. #}
+      {% set field_url = 'ckan.site_logo' %}
+      {# These two must be set here, as core's admin/config.html does.
+         Without them the macro gets Undefined (falsy) for both, leaves
+         the type="url" input visible holding an upload path like
+         /uploads/admin/..., and HTML5 validation then blocks the form
+         with "An invalid form control with name='ckan.site_logo' is
+         not focusable." #}
+      {% set is_upload = data[field_url] and not data[field_url].startswith('http') %}
+      {% set is_url = data[field_url] and data[field_url].startswith('http') %}
+      {{ form.image_upload(data, errors, is_upload_enabled=h.uploads_enabled("admin"), is_url=is_url, is_upload=is_upload, upload_label = _("Site logo Don't USE"), url_label=_("Site logo Don't Use"),  field_url=field_url, field_upload='logo_upload', field_clear='clear_logo_upload' )}}
 
       {{ form.markdown('ckan.site_about', id='field-ckan-site-about', label=_('About'), value=data['ckan.site_about'], error=error, placeholder=_('About page text')) }}
 
@@ -31,7 +48,7 @@
 
       {{ form.textarea('ckan.site_custom_css', id='field-ckan-site-custom-css', label=_('Custom CSS'), value=data['ckan.site_custom_css'], error=error, placeholder=_('Customisable css inserted into the page header')) }}
 
-      {{ form.select('ckan.homepage_style', id='field-homepage-style', label=_('Homepage'), options=h.cioos_append_to_homepages(homepages), selected=data['ckan.homepage_style'], error=error) }}
+      {{ form.select('ckan.homepage_style', id='field-homepage-style', label=_('Homepage'), options=h.cioos_append_to_homepages(), selected=data['ckan.homepage_style'], error=error) }}
 
       {{ form.input('ckan.site_home_url', id='field-ckan-site-home-url', label=_('Site Landing Page'), value=data['ckan.site_home_url'], error=error) }}
 
@@ -57,7 +74,7 @@
 
       {% endblock %}
       <div class="form-actions">
-        <a href="{% url_for 'admin.reset_config' %}" class="btn btn-danger pull-left" data-module="confirm-action" data-module-content="{{ _('Are you sure you want to reset the config?') }}">{{ _('Reset') }}</a>
+        <a href="{% url_for 'admin.reset_config' %}" class="btn btn-danger float-start" data-module="confirm-action" data-module-content="{{ _('Are you sure you want to reset the config?') }}">{{ _('Reset') }}</a>
         <button type="submit" class="btn btn-primary" name="save">{{ _('Update Config') }}</button>
       </div>
   </form>

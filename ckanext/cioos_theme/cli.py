@@ -6,7 +6,6 @@ from ckanext.cioos_theme.util.package_relationships import get_relationships_fro
 import re
 import os
 import math
-from past.utils import old_div
 from ckan.plugins.toolkit import config
 import json
 import datetime
@@ -57,25 +56,26 @@ def create(page_size, max_per_page):
     filename_number = 1
     file_list = []
 
-    write_sitemap_files(count, 
-                        start, 
+    # schema.org JSON-LD sitemaps are listed first in the index
+    write_sitemap_files(count,
+                        start,
                         filename_number,
-                        file_list, 
+                        file_list,
+                        page_size,
+                        max_per_page,
+                        DIR_SITEMAP,
+                        'dataset_jsonld_schemaorg',
+                        '.jsonld?frame=schemaorg')
+    write_sitemap_files(count,
+                        start,
+                        filename_number,
+                        file_list,
                         page_size,
                         max_per_page,
                         DIR_SITEMAP)
-    write_sitemap_files(count, 
-                        start, 
-                        filename_number, 
-                        file_list, 
-                        page_size, 
-                        max_per_page,
-                        DIR_SITEMAP,
-                        'dataset_jsonld_schemaorg', 
-                        '.jsonld?frame=schemaorg')
 
     path = DIR_SITEMAP + "sitemap.xml"
-    fd = os.open(path, os.O_WRONLY|os.O_CREAT)
+    fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_TRUNC)
 
     # write header
     os.write(fd, '<?xml version="1.0" encoding="UTF-8"?>\n'.encode('utf-8'))
@@ -128,7 +128,7 @@ def write_sitemap_files(count, start, filename_number, file_list, page_size,
         'filename_s3': relPath
     })
 
-    for x in range(0, int(math.ceil(old_div(count, page_size))) + 1):
+    for x in range(0, int(math.ceil(count // page_size)) + 1):
         pkgs = package_query.get_paginated_entity_name_modtime(
             max_results=page_size, start=start
         )
@@ -149,7 +149,7 @@ def write_sitemap_files(count, start, filename_number, file_list, page_size,
         start = start + page_size
 
         if start % max_per_page == 0 and \
-                x != int(math.ceil(old_div(count, page_size))):
+                x != int(math.ceil(count // page_size)):
 
             # write footer
             os.write(fd, '</urlset>\n'.encode('utf-8'))

@@ -72,7 +72,7 @@ class SiteMap(CkanCommand):
             'filename_s3': "sitemap-%s.xml" % filename_number
         })
 
-        for x in range(0, int(math.ceil(old_div(count, page_size))) + 1):
+        for x in range(0, int(math.ceil(count // page_size)) + 1):
             pkgs = package_query.get_paginated_entity_name_modtime(
                 max_results=page_size, start=start
             )
@@ -90,7 +90,7 @@ class SiteMap(CkanCommand):
             start = start + page_size
 
             if start % max_per_page == 0 and \
-                    x != int(math.ceil(old_div(count, page_size))):
+                    x != int(math.ceil(count // page_size)):
 
                 # write footer
                 os.write(fd, '</urlset>\n'.encode('utf-8'))

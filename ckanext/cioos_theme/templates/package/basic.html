@@ -16,7 +16,7 @@
   <div class="module-content">
     <div class="basic-view">
       {% set pkg = c.pkg_dict or pkg_dict %}
-      <table class="table table-striped table-bordered table-condensed">
+      <table class="table table-striped table-bordered table-sm">
         {%- for field in schema.dataset_fields -%}
         {% set display_snippet = field.display_snippet %}
         {%- if not display_snippet -%}

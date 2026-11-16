@@ -1,10 +1,19 @@
+{# Open only when a year filter is already applied, matching the facets below.
+   The date-query module reads these three off the query string. #}
+{% set expanded = 'ext_year_begin' in request.args or 'ext_year_end' in request.args or 'ext_show_empty_range' in request.args %}
 <section id="daterange" class="module module-narrow module-shallow">
+    <a class="module-heading-toggle{{ '' if expanded else ' collapsed' }}" style="color:inherit; text-decoration:none;" data-bs-toggle="collapse" data-bs-target="#daterange-collapse" href="#daterange-collapse" aria-expanded="{{ 'true' if expanded else 'false' }}" aria-controls="daterange-collapse">
     <h2 class="module-heading">
-    <i class="fa fa-filter icon-medium icon-globe"></i>
+    <i class="fa fa-filter icon-medium icon-globe" aria-hidden="true"></i>
         {{ _('Year') }}
+        <i class="fa fa-chevron-down module-heading-caret" aria-hidden="true"></i>
     </h2>
+    </a>
 
-
+    {# The collapse goes on a wrapper rather than on #year_search_container
+       itself: that element carries data-module, and the datepicker and the
+       CSS that sizes its checkbox both key off its id. #}
+    <div id="daterange-collapse" class="collapse{{ ' show' if expanded else '' }}">
     <div id="year_search_container" data-module="date-query">
       <div class='input-group input-daterange'
             data-provide="datepicker"
@@ -15,15 +24,21 @@
             data-date-end-date="+0d"
             data-date-keep-empty-values="true"
             data-date-language="{{ h.lang() }}">
-         <div class="input-group-addon">
+         <div class="input-group-text input-group-addon">
            <i class="fa fa-calendar"></i>
          </div>
          <input type='text' id='datepickerbegin' class="form-control datepicker"/>
-         <div class="input-group-addon">{{ _(' to ')}}</div>
+         <div class="input-group-text input-group-addon">{{ _(' to ')}}</div>
          <input type='text' id='datepickerend' class="form-control datepicker" />
       </div>
-      <input class="form-check-input module-content" type="checkbox" value="true" id="datepickernullrange">
-      <label id="datepickernullrangelabel" for="datepickernullrange">{{ _('Show blank range') }}</label>
+      {# No `module-content` here. It never meant anything on an input, but
+         Bootstrap 5's `form-check-input` sets `appearance: none`, so the 30px
+         of padding CKAN puts on `.module-content` now inflates the checkbox
+         into a blank 70px square. Under Bootstrap 3 the control stayed native
+         and ignored the padding. #}
+      <input class="form-check-input" type="checkbox" value="true" id="datepickernullrange">
+      <label class="form-check-label" id="datepickernullrangelabel" for="datepickernullrange">{{ _('Show blank range') }}</label>
+    </div>
     </div>
 </section>
 

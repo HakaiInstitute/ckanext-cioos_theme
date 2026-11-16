@@ -7,6 +7,16 @@ async function turnstileLoad() {
     // }
 
 
+    // No key configured, no interstitial. Turnstile keys are issued per
+    // domain, so there is no sensible default for a theme shared across every
+    // CIOOS deployment - this used to fall back to the Hakai catalogue's key,
+    // which meant any other site that loaded this asset put up a challenge
+    // widget pointing at Hakai's domain. Set `ckan.cioos.turnstile_site_key`
+    // to switch it on.
+    if (!window.CIOOS_TURNSTILE_SITEKEY) {
+        return
+    }
+
     cookie = document.cookie
     .split("; ")
     .find((row) => row.startsWith("cf_turnstile_token="))
@@ -32,7 +42,8 @@ async function turnstileLoad() {
 
     await new Promise((resolve, reject) => {
     turnstile.render('#turnstile_widget', {
-        'sitekey': '0x4AAAAAAEJdBg9eZfMxtr4b',
+        // Set from `ckan.cioos.turnstile_site_key` in base.html.
+        'sitekey': window.CIOOS_TURNSTILE_SITEKEY,
         //'sitekey': '1x00000000000000000000AA',
         'error-callback': function (e) {
             overlay.style.display = 'none';

@@ -252,9 +252,8 @@
     {
       "field_name": "author",
       "label": "Authors",
-      "preset": "composite_repeating",
       "form_blanks": 1,
-      "subfields": [{
+      "repeating_subfields": [{
           "field_name": "name",
           "label": "Name",
           "form_placeholder": "eg. John Smith"
@@ -262,6 +261,7 @@
         {
           "field_name": "type",
           "label": "Type",
+          "preset": "select",
           "choices": [{
               "value": "collaborator",
               "label": "Collaborator"

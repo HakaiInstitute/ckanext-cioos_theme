@@ -23,7 +23,12 @@
 {% endblock %}
 
 {% block flash %}
-  {# eat the flash messages caused by the 404 #}
-  {% set flash_messages = h.flash.pop_messages() %}
+  {# Eat the flash messages caused by the 404. CKAN 2.10 replaced the
+     repoze/beaker `h.flash` object (which had .pop_messages()) with a plain
+     function wrapping Flask's flash(); draining the queue is now a call to
+     h.get_flashed_messages(), which pops as a side effect. Without this every
+     error page 500s with "'function object' has no attribute 'pop_messages'",
+     masking the original error. #}
+  {% set flash_messages = h.get_flashed_messages(with_categories=true) %}
 {% endblock %}
 
