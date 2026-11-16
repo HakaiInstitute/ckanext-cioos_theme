@@ -6,16 +6,28 @@
 <div class="module context-info">
   <section class="module-content">
     {% block inner %}
+    {# Neither the logo nor the title is a link any more. Both pointed at
+       `url`, this group's own read page, and every caller of this snippet -
+       group/read_base.html here and in core, and core's group/edit_base.html -
+       renders it for the group whose page you are already on, so the links
+       only ever went where you already were.
+
+       Both <a> tags were also unclosed, and an unclosed anchor does not stop
+       at the </h1>: the parser carries it across the rest of the sidebar, so
+       everything after the title, Filter by location included, rendered as
+       part of the link.
+
+       `url` above is left in place; it costs nothing and other RAs override
+       these blocks. #}
     {% block image %}
     <div class="image">
       {% if img_url %}
-      <a href="{{ url }}">
          <img src="{{- img_url -}}" width="200" alt="{{ group.name }}" />
       {% endif %}
     </div>
     {% endblock %}
     {% block heading %}
-    <h1 class="heading"><a href="{{ url }}">{{ h.get_translated(group, 'title') or group.name }}
+    <h1 class="heading">{{ h.get_translated(group, 'title') or group.name }}
       {% if group.state == 'deleted' %}
         [{{ _('Deleted') }}]
       {% endif %}

@@ -1,4 +1,4 @@
-Crawl-Delay: 10
+Crawl-Delay: 1
 
 User-Agent: *
 Disallow: /dataset*?
@@ -10,6 +10,8 @@ Disallow: /dataset/*/history
 Disallow: /api/
 Disallow: /harvest
 Disallow: /_tracking
+Disallow: /dataset/*/resource
+Disallow: /dataset/activity
 Disallow: /resorg*
 
 Disallow: /en/dataset*?
@@ -20,6 +22,8 @@ Disallow: /en/revision/
 Disallow: /en/dataset/*/history
 Disallow: /en/api/
 Disallow: /en/harvest
+Disallow: /en/dataset/*/resource
+Disallow: /en/dataset/activity
 Disallow: /en/resorg*
 
 Disallow: /fr/dataset*?
@@ -30,9 +34,39 @@ Disallow: /fr/revision/
 Disallow: /fr/dataset/*/history
 Disallow: /fr/api/
 Disallow: /fr/harvest
+Disallow: /fr/dataset/*/resource
+Disallow: /fr/dataset/activity
 Disallow: /fr/resorg*
 
 Disallow: /erddap*?
+
+Allow: /sitemap/
+Allow: /dataset/*.jsonld?frame=schemaorg
+Allow: /dataset/*.jsonld$
+Allow: /dataset/*.xml
+Allow: /dataset/*.ttl
+Allow: /dataset/*.n3
+Allow: /dataset/*.basic
+Allow: /dataset/*.iso19115
+Allow: /dataset/*.iso19139
+
+Allow: /en/dataset/*.jsonld?frame=schemaorg
+Allow: /en/dataset/*.jsonld$
+Allow: /en/dataset/*.xml
+Allow: /en/dataset/*.ttl
+Allow: /en/dataset/*.n3
+Allow: /en/dataset/*.basic
+Allow: /en/dataset/*.iso19115
+Allow: /en/dataset/*.iso19139
+
+Allow: /fr/dataset/*.jsonld?frame=schemaorg
+Allow: /fr/dataset/*.jsonld$
+Allow: /fr/dataset/*.xml
+Allow: /fr/dataset/*.ttl
+Allow: /fr/dataset/*.n3
+Allow: /fr/dataset/*.basic
+Allow: /fr/dataset/*.iso19115
+Allow: /fr/dataset/*.iso19139
 
 Disallow: /*.xml
 Disallow: /*.ttl

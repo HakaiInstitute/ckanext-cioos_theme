@@ -1,115 +1,75 @@
-{% set gns = namespace() %}
-{% set gns.site_logo =  h.scheming_language_text(h.cioos_load_json(g.site_logo_translated or g.site_logo or '{"fr": "/base/images/ckan-logo.png", "en": "/base/images/ckan-logo.png"}' )) %}
-{% set gns.site_title = h.scheming_language_text(h.cioos_load_json(g.site_title)) %}
-{% set gns.site_description = h.render_markdown(h.scheming_language_text(h.cioos_load_json(g.site_description))) %}
-
-{% if h.is_url(gns.site_logo) %}
-  {% set logo_url = gns.site_logo %}
-{% else %}
-  {% set logo_url = h.url_for_static_or_external(gns.site_logo) %}
-{% endif %}
-
-<div id="header-container">
-  {% block header_wrapper %}
-  {# mobile header menu #}
-  <input type="checkbox" class="main-nav-check" id="main-nav-check" />
-  <!-- Logo -->
-  <div class="mobileheader toggle-menu">
-    {% if gns.site_logo %}
-    <a class="logo" href="{{ g.site_home_url or h.url_for('home.index') }}"><img src="{{ logo_url }}" alt="{{ gns.site_title }}" title="{{ gns.site_title }}" /></a>
-    {% endif %}
-    <label for="main-nav-check">Menu</label>
-  </div>
-  <!-- Menu -->
-  <nav class="menubar mobile-nav" id="mobile-nav">
-    <h4 class="invis">Mobile Navigation</h4>
-    <div id="menu-mobile" class="menu">
-      <div class="menu-mobile-menu-container">
-        <nav>
-          <ul class="menu nav-menu mobile-menu">
-            {% snippet '%s' % g.header_file_name or "/menu/menu_list.html" %}
-            <ul class="shareicons">
-              {% block mobile_social_list %}
-                {% snippet "menu/social_list.html" %}
-              {% endblock %}
-              {% if g.show_language_picker_in_menu.lower()|default('', 'true')  == 'true' %}
-              <li class="lang-item">
-                {%- if h.lang() == 'en' -%}
-                <a href="{% url_for h.current_url(), locale='fr' %}" tabindex="0" aria-label="French/English">FR</a>
-                {%- else -%}
-                <a href="{% url_for h.current_url(), locale='en' %}" tabindex="0" aria-label="French/English">EN</a>
-                {%- endif -%}
-              </li>
-              {% endif %}
-            </ul>
-          </ul>
-        </nav>
-      </div>
-    </div>
-  </nav>
-
-
-  {# full page header menu #}
-  <!-- Top Bar -->
-  <header id="topmenu" class="nav main-nav">
-    <div class="container">
-      {% block header_topmenu %}
-      <nav>
-        <ul>
-          </ul>
-      </nav>
-      {% endblock %}
-    </div>
-  </header>
-
-  <!-- Logo and Menu -->
-  <div id="header" class="nav main-nav">
-    <div id="header-core">
-      <div id="logo">
+{% block header_wrapper %}
+{# CKAN 2.10 moved the navbar one level in: `.masthead` is now only the
+   coloured wrapper and a separate `<nav class="navbar">` sits inside it. Core's
+   layout rules are written as `.masthead .navbar .logo img`,
+   `.masthead .main-navbar ul li a` and so on, so putting `masthead` and
+   `navbar` on the same element - which is what Bootstrap 3 wanted - leaves the
+   logo unsized and the nav links unspaced. Keep this nesting in step with
+   ckan/templates/header.html. #}
+<header class="masthead">
+  {% block header_debug %} {% if g.debug and not g.debug_supress_header %}
+  <div class="debug">Blueprint : {{ g.blueprint }}<br/>View : {{ g.view }}</div>
+  {% endif %} {% endblock %}
+  <div class="container">
+    <nav class="navbar navbar-expand-lg navbar-light">
+      <hgroup class="{{ g.header_class }}">
         {% block header_logo %}
-        {% if gns.site_logo %}
-        <a rel="home" href="{{ g.site_home_url }}"><img src="{{ logo_url }}" alt="Logo"></a>
-        {% endif %}
+        {# site_title and site_description are stored as translated JSON, so
+           they have to be resolved before they are printed. The logo's src
+           already did that; its alt and title did not, and rendered the raw
+           {"fr": ..., "en": ...} blob into the page - which is what anyone
+           browsing with images off saw, and the first thing a screen reader
+           read on every page. The h1/h2 fallback had the same problem.
+
+           load_json passes non-strings straight through and returns its input
+           unchanged when it cannot parse, so a site storing a plain string
+           title still gets that string. #}
+        {% set site_title = h.scheming_language_text(h.cioos_load_json(g.site_title)) %}
+        {% set site_description = h.scheming_language_text(h.cioos_load_json(g.site_description)) if g.site_description else '' %}
+        {% set logo_url = h.url_for_static_or_external(h.scheming_language_text(h.cioos_load_json(g.site_logo_translated or g.site_logo))) %}
+        {% if logo_url %}
+        <a class="logo" href="{{ h.url_for('home.index') }}">
+          <img src="{{ logo_url }}" alt="{{ site_title }}" title="{{ site_title }}" />
+        </a>
+        {% else %}
+        <h1>
+          <a href="{{ h.url_for('home.index') }}">{{ site_title }}</a>
+        </h1>
+        {% if site_description %}
+        <h2>{{ site_description }}</h2>{% endif %} {% endif %} {% endblock %}
+      </hgroup>
+
+      <button data-bs-target="#main-navigation-toggle" data-bs-toggle="collapse" class="navbar-toggler collapsed" type="button" aria-controls="main-navigation-toggle" aria-label="{{ _('Toggle navigation') }}" aria-expanded="false">
+        <span class="visually-hidden">{{ _('Toggle navigation') }}</span>
+        <span class="fa fa-bars"></span>
+      </button>
+
+      {# `main-navbar` is what core hangs the link spacing and search-button
+         offset off; `navigation`/`nav-pills` is what the CIOOS colour rules in
+         cioos_theme.css still key on. Both have to be here. #}
+      <div class="main-navbar collapse navbar-collapse" id="main-navigation-toggle">
+        {% block header_site_navigation %}
+        <div class="section navigation ms-auto">
+          <ul class="nav nav-pills navbar-nav mb-2 mb-lg-0">
+            {% block header_site_navigation_tabs %}
+            {{ h.build_nav_main(
+            ('dataset.search', _('Datasets')),
+            ('resorg.index', _('Responsible Organizations')),
+            ('home.about', _('About')) ) }}
+            {% endblock %}
+          </ul>
+        </div>
+        {% endblock %} {% block header_site_search %}
+        <form class="section site-search simple-input" action="{% url_for 'dataset.search' %}" method="get">
+          <div class="field">
+            <label for="field-sitewide-search">{% block header_site_search_label %}{{ _('Search Datasets') }}{% endblock %}</label>
+            <input id="field-sitewide-search" type="text" class="form-control" name="q" placeholder="{{ _('Search') }}" aria-label="{{ _('Search Datasets') }}" />
+            <button class="btn-search" type="submit" aria-label="{{ _('Submit') }}"><i class="fa fa-search"></i></button>
+          </div>
+        </form>
         {% endblock %}
       </div>
-      <div id="header-links" class="main-navigation">
-        <div id="header-links-inner" class="header-links">
-        <ul id="menu-main-menu" class="menu nav-menu desktop-menu">
-          {% snippet '%s' % g.header_file_name or "/menu/menu_list.html" %}
-          {% if g.show_language_picker_in_menu.lower()|default('', 'true')  == 'true' %}
-          <li class="lang-item">
-            {%- if h.lang() == 'en' -%}
-            <a href="{% url_for h.current_url(), locale='fr' %}" tabindex="0" aria-label="French/English">FR</a>
-            {%- else -%}
-            <a href="{% url_for h.current_url(), locale='en' %}" tabindex="0" aria-label="French/English">EN</a>
-            {%- endif -%}
-          </li>
-          {% endif %}
-        </ul>
-        </div>
-      </div>
-    </div>
+    </nav>
   </div>
-
-  <script>
-    window.onload = function() {
-      var pDiv = document.getElementsByClassName('menu-parent');
-      for (var i = 0; i < pDiv.length; i++) {
-        pDiv[i].addEventListener('mouseover', function() {
-          var cDiv = this.getElementsByClassName('sub-menu');
-          for (var j = 0; j < cDiv.length; j++) {
-            cDiv[j].classList.add("subshow")
-          };
-        }, false);
-        pDiv[i].addEventListener('mouseout', function() {
-          var cDiv = this.getElementsByClassName('sub-menu');
-          for (var j = 0; j < cDiv.length; j++) {
-            cDiv[j].classList.remove("subshow")
-          };
-        }, false);
-      };
-    };
-  </script>
-
-  {% endblock %}
-</div>
+</header>
+{% endblock %}

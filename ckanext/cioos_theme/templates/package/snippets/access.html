@@ -39,11 +39,25 @@
           {# no need to do this if just printing licence because use-constraints
              is used to populate it in the first place #}
           {% if use_constraints and pkg_dict.license_url and use_constraints != pkg_dict.license_url %}
-          <span>
+          {# Licence limitations run to a paragraph or more on some datasets.
+             Same read more/less treatment as the description, with a shorter
+             cut because this sits in a sidebar block rather than the body. #}
+          {# No data-collapsed: jquery.truncator has no such option - it always
+             truncates once the text passes max_length - and the copy of this
+             on the description block is a no-op. #}
+          <div class="limitations"
+              data-module="truncate"
+              data-max_length="300"
+              data-more="{{ _('read more') }} >>"
+              data-less="<< {{ _('read less') }}"
+              data-link_prefix=""
+              data-link_suffix=""
+              data-css_more_class="truncator-link truncator-more"
+              data-css_less_class="truncator-link truncator-less">
             <strong>{{ _('Limitations') }}: </strong>
             {{ h.cioos_load_json(use_constraints) }}
-          </span>
-          <br />
+          </div>
+          {% asset 'ckanext-cioos_theme/truncate_js' %}
           {% endif %}
 
           {% if access_constraints%}

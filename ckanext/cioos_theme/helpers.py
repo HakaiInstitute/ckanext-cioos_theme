@@ -18,11 +18,12 @@ from ckan.model import PackageRelationship
 from ckan.common import config
 import copy
 import logging
+import ast
 import json
+import os
 import jsonpickle
-import importlib_metadata as metadata
+from importlib import metadata
 import re
-from ckanext.spatial.plugin import SpatialQuery
 log = logging.getLogger(__name__)
 
 try:
@@ -37,11 +38,32 @@ get_action = logic.get_action
 
 
 def load_json(j):
+    """Best-effort parse of a value that may arrive in three shapes.
+
+    Under CKAN 2.9 extras were a TEXT column, so package_show handed these
+    fields back as JSON strings and a single json.loads was enough. CKAN 2.12
+    moved extras into JSONB (core migration 106_12d64978ab44_faster_extras),
+    so they now come back already parsed - and the search indexer, which runs
+    *before* before_dataset_index, collapses any list-valued extra with
+    `" ".join(map(str, value))` (ckan/lib/search/index.py). That turns
+    [{"begin": "..."}] into the Python repr "{'begin': '...'}", which is not
+    valid JSON and made every indexing run fail with
+    "'str' object has no attribute 'get'".
+
+    So: pass non-strings straight through, try JSON, then fall back to
+    literal_eval for the repr case. literal_eval only evaluates literals, so
+    it cannot execute anything from the database.
+    """
+    if not isinstance(j, (str, bytes, bytearray)):
+        return j
     try:
-        new_val = json.loads(j)
+        return json.loads(j)
     except Exception:
-        new_val = j
-    return new_val
+        pass
+    try:
+        return ast.literal_eval(j)
+    except Exception:
+        return j
 
 # def get_organization_list(data_dict):
 #     '''Returns a list of organizations.
@@ -329,11 +351,19 @@ def cioos_get_eovs(show_all=False):
        '''
     schema = toolkit.h.scheming_get_dataset_schema('dataset')
     choices = []
-    # needed to make get_facet_items_dict work
-    facets = toolkit.h.cioos_get_facets(
+    # cioos_get_facets populates c.search_facets as a side effect. Under 2.9
+    # get_facet_items_dict read that implicitly; since 2.10 search_facets is a
+    # required positional argument, so pass it through explicitly.
+    toolkit.h.cioos_get_facets(
         package_type='dataset',
         facet_list=['eov'])
-    eov = toolkit.h.get_facet_items_dict('eov', limit=None, exclude_active=False)
+    # limit=0, not None. CKAN 2.10 changed what None falls back to: 2.9 used
+    # c.search_facets_limits, which only the search controller populates, so
+    # off a search page nothing was truncated. Since 2.10 it falls back to
+    # `search.facets.default` instead - 10 - which silently drops every EOV
+    # past the tenth most common. Zero is CKAN's "no limit".
+    eov = toolkit.h.get_facet_items_dict(
+        'eov', toolkit.c.search_facets, limit=0, exclude_active=False)
 
     try:
         # retreave a copy of the choices list for the eov field
@@ -385,7 +415,7 @@ def cioos_datasets():
     return datasets
 
 def cioos_schema_field_map():
-    import ckanext.spatial.model as spatial_model
+    import ckanext.spatial.harvested_metadata as spatial_model
     import jinja2
     import inspect
 
@@ -640,12 +670,27 @@ def cioos_get_facets(package_type='dataset', facet_list=['ALL']):
 
 def cioos_version():
     '''Return CIOOS version'''
-    return metadata.version('ckanext.cioos_theme')
+    return os.environ.get('CIOOS_CKAN_TAG', metadata.version('ckanext.cioos_theme'))
 
 
-def append_to_homepages(homepages):
-    homepages.append({'value': '4', 'text': 'CIOOS'})
-    return homepages
+def append_to_homepages(homepages=None):
+    """Options for the homepage-layout picker on /ckan-admin/config.
+
+    CKAN 2.10 dropped homepage styles from core: the admin view no longer
+    passes a `homepages` list and core ships no home/layout*.html, so the old
+    signature - append CIOOS's option to core's list - left the template
+    referencing an undefined name and the admin config page 500ing.
+
+    The list is built here instead, from the layouts this extension actually
+    provides. `homepages` is still accepted so any caller still passing core's
+    list keeps working.
+    """
+    options = list(homepages) if homepages else [
+        {'value': '3', 'text': 'Map'},
+    ]
+    if not any(o.get('value') == '4' for o in options):
+        options.append({'value': '4', 'text': 'CIOOS'})
+    return options
 
 
 

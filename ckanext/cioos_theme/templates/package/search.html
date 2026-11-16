@@ -2,7 +2,7 @@
 {% import 'macros/form.html' as form %}
 {% set lang = h.lang() %}
 {% set default_extent = h.spatial_default_extent() %}
-{% set dataset_extents_url = h.cioos_get_dataset_extents_url(q=c.q, fields=c.fields, bbox_values=dict(request.params).get('ext_bbox'), output='json') %}
+{% set dataset_extents_url = h.cioos_get_dataset_extents_url(q=c.q, fields=c.fields, bbox_values=dict(request.args).get('ext_bbox'), output='json') %}
 {% set ra_extents_url = h.cioos_get_ra_extents_url() %}
 
 {% block subtitle %}{{ _("Datasets") }}{% endblock %}
@@ -39,7 +39,7 @@
           (_('Last Modified'), 'metadata_modified desc'),
           (_('Popular'), 'views_recent desc') if g.tracking_enabled else (false, false) ]
         %}
-        {% snippet 'snippets/search_form.html', form_id='dataset-search-form', type=dataset_type, query=c.q, sorting=sorting, sorting_selected=c.sort_by_selected, count=c.page.item_count, placeholder=_('Search ' + dataset_type + 's') + '...', facets=facets, show_empty=request.params, error=c.query_error, fields=c.fields %}
+        {% snippet 'snippets/search_form.html', form_id='dataset-search-form', type=dataset_type, query=c.q, sorting=sorting, sorting_selected=c.sort_by_selected, count=c.page.item_count, placeholder=_('Search ' + dataset_type + 's') + '...', facets=facets, show_empty=request.args, error=c.query_error, fields=c.fields %}
       {% endblock %}
       {% block package_search_results_list %}
         {{ h.snippet('snippets/package_list.html', packages=c.page.items) }}
@@ -85,7 +85,7 @@
     %}
     {% snippet "snippets/daterange.html" %}
     {% for facet in c.facet_titles %}
-      {{ h.snippet('snippets/facet_list.html', title=c.facet_titles[facet], name=facet, hide_empty='true') }}
+      {{ h.snippet('snippets/facet_list.html', title=c.facet_titles[facet], name=facet, hide_empty='true', search_facets=search_facets) }}
     {% endfor %}
   </div>
   <a class="close no-text hide-filters"><i class="fa fa-times-circle"></i><span class="text">close</span></a>

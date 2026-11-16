@@ -19,7 +19,7 @@ from shapely import transform
 import logging
 import ckan.lib.navl.dictization_functions as df
 from ckantoolkit import g
-from six.moves.urllib.parse import urlparse
+from urllib.parse import urlparse
 import string
 from ckantoolkit import _
 import ckan.lib.base as base
@@ -216,12 +216,54 @@ def url_validator_with_port(key, data, errors, context):
 def cioos_tag_name_validator(field, schema):
 
     def validator(value, context):
-        tagname_match = re.compile("[\w\u00C0-\u018F\u0300-\u0315 .'’,;\\/\(\)-]*$", re.UNICODE)
+        tagname_match = re.compile("[\\w\u00C0-\u018F\u0300-\u0315 .'’,;\\/\\(\\)-]*$", re.UNICODE)
         if not tagname_match.match(value):
             raise Invalid(_('Tag "%s" must be alphanumeric characters or symbols: -_.,;\'()') % (value))
         return value
     return validator
 
+
+
+@scheming_validator
+def cioos_name_validator(field, schema):
+    
+    CIOOS_PACKAGE_NAME_MAX_LENGTH = 255
+    name_match = re.compile(r'[a-z0-9_\-]*$')
+
+    def validator(value, context):
+        '''Return the given value if it's a valid name, otherwise raise Invalid.
+
+        If it's a valid name, the given value will be returned unmodified.
+
+        This function applies general validation rules for names of packages,
+        groups, users, etc.
+
+        Most schemas also have their own custom name validator function to apply
+        custom validation rules after this function, for example a
+        ``package_name_validator()`` to check that no package with the given name
+        already exists.
+
+        :raises ckan.lib.navl.dictization_functions.Invalid: if ``value`` is not
+            a valid name
+
+        '''
+        if not isinstance(value, str):
+            raise Invalid(_('Names must be strings'))
+
+        # check basic textual rules
+        if value in ['new', 'edit', 'search']:
+            raise Invalid(_('That name cannot be used'))
+
+        if len(value) < 2:
+            raise Invalid(_('Must be at least %s characters long') % 2)
+        if len(value) > CIOOS_PACKAGE_NAME_MAX_LENGTH:
+            raise Invalid(_('Name must be a maximum of %i characters long') %
+                          CIOOS_PACKAGE_NAME_MAX_LENGTH)
+        if not name_match.match(value):
+            raise Invalid(_('Must be purely lowercase alphanumeric '
+                            '(ascii) characters and these symbols: -_'))
+        return value
+    return validator
 
 @scheming_validator
 def cioos_is_valid_range(field, schema):
@@ -258,23 +300,14 @@ def render_basic_package_view(id):
     return toolkit.render('package/basic.html', extra_vars={'pkg_dict': pkg})
 
 
-def cioos_home_index():
-    if g.userobj and not g.userobj.email:
-        url = toolkit.h.url_for(controller=u'user', action=u'edit')
-        msg = _(u'Please <a href="%s">update your profile</a>'
-                u' and add your email address. ') % url + \
-            _(u'%s uses your email address'
-                u' if you need to reset your password.') \
-            % toolkit.config.get(u'ckan.site_title')
-        toolkit.h.flash_notice(msg, allow_html=True)
-    return toolkit.render(u'home/index.html', extra_vars={})
-
 @toolkit.chained_action
 @toolkit.side_effect_free
 def dcat_dataset_show(up_func, context, data_dict):
 
+    _frame = toolkit.request.args.get('frame')
+    if _frame == 'schemaorg':
+        data_dict['profiles'] = ['schemaorg']
     parent_output = up_func(context, data_dict)
-    _frame = toolkit.request.params.get('frame')
     if _frame == 'schemaorg':
         frametext =   {
             "@context": {"@vocab": "http://schema.org/"},
@@ -291,7 +324,13 @@ class Cioos_ThemePlugin(plugins.SingletonPlugin, DefaultTranslation):
     plugins.implements(plugins.IFacets)
     plugins.implements(plugins.IPackageController, inherit=True)
     plugins.implements(plugins.IValidators)
-    plugins.implements(plugins.IAuthenticator)
+    # inherit=True matters: CKAN 2.10 added identify_user() to IAuthenticator,
+    # and without inheriting the interface defaults every request dies with
+    # "'Cioos_ThemePlugin' object has no attribute 'identify_user'". These
+    # hooks only write access-log lines, so falling back to the defaults (which
+    # return None and let CKAN identify the user itself) is the correct
+    # behaviour, not just a way to silence the error.
+    plugins.implements(plugins.IAuthenticator, inherit=True)
     plugins.implements(plugins.IClick)
     plugins.implements(plugins.IBlueprint)
     plugins.implements(plugins.IActions)
@@ -384,7 +423,14 @@ class Cioos_ThemePlugin(plugins.SingletonPlugin, DefaultTranslation):
             ('/schemamap', 'schemamap', render_schemamap),
             ('/dataset/<id>.dcxml', 'datacite_xml', render_datacite_xml),
             ('/dataset/<id>.basic', 'package_basic', render_basic_package_view),
-            ('/', 'home', cioos_home_index)
+            # No '/' route. cioos_home_index used to override the homepage
+            # purely to add an "add your email address" flash, rendering
+            # home/index.html with empty extra_vars. CKAN 2.12's own home view
+            # emits that identical flash AND supplies search_facets,
+            # g.package_count, g.datasets and g.facet_titles, which the
+            # template now requires - overriding it produced
+            # "UndefinedError: 'search_facets' is undefined". The
+            # home/index.html template override still themes the page.
         ]
         for rule in rules:
             blueprint.add_url_rule(*rule)
@@ -403,8 +449,12 @@ class Cioos_ThemePlugin(plugins.SingletonPlugin, DefaultTranslation):
             remote_addr = toolkit.request.remote_addr
 
         log_auth.info('Request by %s for %s from %s', toolkit.request.remote_user, toolkit.request.url, remote_addr)
-        g.user = None
-        g.userobj = None
+        # Do NOT clear g.user / g.userobj here. Under CKAN 2.9 identify() was
+        # where a plugin established identity, so resetting them was harmless.
+        # Since 2.10 flask_login identifies the user and ckan.views.identify_user
+        # populates g.user/g.userobj *before* calling this hook, so clearing
+        # them discards the logged-in user for every extension that reads them
+        # (including this extension's own cioos_get_facets helper).
         return
 
     def login(self, error=None):
@@ -437,23 +487,37 @@ class Cioos_ThemePlugin(plugins.SingletonPlugin, DefaultTranslation):
     def update_config(self, config_):
         toolkit.add_template_directory(config_, 'templates')
         toolkit.add_public_directory(config_, 'public')
-        toolkit.add_resource('fanstatic', 'cioos_theme')
         toolkit.add_resource('public', 'ckanext-cioos_theme')
 
     def update_config_schema(self, schema):
 
+        # fluent_text is passed an empty schema, not None. There is no
+        # scheming dataset schema in the admin-config context, but the
+        # validator dereferences it unguarded -
+        #   if not schema.get('draft_fields_required', True)
+        # - so None raises AttributeError and the save 500s. {} gives
+        # the intended default: config options are never drafts, so
+        # required fields stay enforced. (`field` may stay None; that
+        # one is guarded.)
         ignore_missing = toolkit.get_validator('ignore_missing')
         fluent_text = toolkit.get_validator('fluent_text')
         boolean_validator = toolkit.get_validator('boolean_validator')
 
         schema.update({
-            'ckan.site_title': [ignore_missing, fluent_field_default(None, None), fluent_text(None, None)],
-            'ckan.site_heading': [ignore_missing, fluent_field_default(None, None), fluent_text(None, None)],
-            'ckan.site_description': [ignore_missing, fluent_field_default(None, None), fluent_text(None, None)],
-            'ckan.site_about': [ignore_missing, fluent_field_default(None, None), fluent_text(None, None)],
-            'ckan.site_intro_text': [ignore_missing, fluent_field_default(None, None), fluent_text(None, None)],
-            'ckan.site_logo_translated': [ignore_missing, fluent_field_default(None, None), fluent_text(None, None)],
+            'ckan.site_title': [ignore_missing, fluent_field_default(None, None), fluent_text(None, {})],
+            'ckan.site_heading': [ignore_missing, fluent_field_default(None, None), fluent_text(None, {})],
+            'ckan.site_description': [ignore_missing, fluent_field_default(None, None), fluent_text(None, {})],
+            'ckan.site_about': [ignore_missing, fluent_field_default(None, None), fluent_text(None, {})],
+            'ckan.site_intro_text': [ignore_missing, fluent_field_default(None, None), fluent_text(None, {})],
+            'ckan.site_logo_translated': [ignore_missing, fluent_field_default(None, None), fluent_text(None, {})],
             'ckan.site_home_url': [ignore_missing, url_validator_with_port],
+            # CKAN 2.10 dropped homepage styles from core, which took
+            # ckan.homepage_style out of the editable config schema.
+            # This extension still renders a picker for it on
+            # /ckan-admin/config, so without this the form posts a key
+            # the schema rejects and every save fails with "The form
+            # contains invalid entries".
+            'ckan.homepage_style': [ignore_missing],
             'ckan.exclude_eov_category': [ignore_missing],
             'ckan.exclude_eov': [ignore_missing],
             'ckan.eov_icon_base_path': [ignore_missing],
@@ -462,18 +526,35 @@ class Cioos_ThemePlugin(plugins.SingletonPlugin, DefaultTranslation):
             'ckan.show_social_in_dataset_sidebar': [ignore_missing, boolean_validator],
             'ckan.hide_organization_in_breadcrumb': [ignore_missing, boolean_validator],
             'ckan.hide_organization_in_dataset_sidebar': [ignore_missing, boolean_validator],
+            'ckan.show_harvested_from_in_dataset_sidebar': [ignore_missing, boolean_validator],
             'ckan.show_language_picker_in_top_bar': [ignore_missing, boolean_validator],
             'ckan.show_language_picker_in_menu': [ignore_missing, boolean_validator],
+            'ckan.cioos.turnstile_site_key': [ignore_missing],
         })
         return schema
 
     def get_additional_css_path(self):
         return toolkit.config.get('ckan.cioos.ra_css_path')
 
+    def get_turnstile_site_key(self):
+        # Cloudflare Turnstile site keys are issued per domain, so there is no
+        # default a theme shared across every CIOOS deployment could sensibly
+        # carry: this returned the Hakai catalogue's key until the key moved
+        # out to per-site config. Empty means turnstyle.js leaves the page
+        # alone, so a site that has not set one gets no interstitial rather
+        # than a challenge pointing at someone else's domain.
+        return toolkit.config.get('ckan.cioos.turnstile_site_key') or ''
+
     def get_helpers(self):
         return {
             'cioos_organizations_info_text': lambda: organizations_info_text,
             'cioos_contact_email': lambda: contact_email,
+            # CKAN 2.10 dropped homepage styles from core, so
+            # g.homepage_style no longer exists. Read the config value
+            # at request time instead; `h.config` is not a registered
+            # template helper, so templates cannot read it directly.
+            'cioos_homepage_style':
+                lambda: toolkit.config.get('ckan.homepage_style') or '3',
             'cioos_group_info_text': lambda: group_info_text,
             'cioos_load_json': cioos_helpers.load_json,
             'cioos_geojson_to_bbox': geojson_to_bbox,
@@ -485,6 +566,7 @@ class Cioos_ThemePlugin(plugins.SingletonPlugin, DefaultTranslation):
             'cioos_get_locale_url': self.get_locale_url,
             'cioos_schema_field_map': cioos_helpers.cioos_schema_field_map,
             'cioos_get_additional_css_path': self.get_additional_css_path,
+            'cioos_get_turnstile_site_key': self.get_turnstile_site_key,
             'cioos_get_doi_authority_url': cioos_helpers.get_doi_authority_url,
             'cioos_get_doi_prefix': cioos_helpers.get_doi_prefix,
             'cioos_get_datacite_org': cioos_helpers.get_datacite_org,
@@ -509,6 +591,7 @@ class Cioos_ThemePlugin(plugins.SingletonPlugin, DefaultTranslation):
             'cioos_fluent_field_default': fluent_field_default,
             'cioos_url_validator_with_port': url_validator_with_port,
             'cioos_tag_name_validator': cioos_tag_name_validator,
+            'cioos_name_validator': cioos_name_validator,
             'cioos_is_valid_range': cioos_is_valid_range,
         }
 
@@ -576,16 +659,11 @@ class Cioos_ThemePlugin(plugins.SingletonPlugin, DefaultTranslation):
 
         # populate search_extras global if any were used
         search_extras = {}
-        for (param, value) in toolkit.request.params.items():
+        for (param, value) in toolkit.request.args.items():
             if param not in ['q', 'page', 'sort'] \
                     and len(value) and param.startswith('ext_'):
                 search_extras[param] = value
         toolkit.c.search_extras = search_extras
-
-        # remove unneeded facet
-        for f in ['groups','organization','tags']:
-            if f in facets_dict:
-               facets_dict.pop(f)
 
         if 'themes' not in facets_dict \
                 or 'eov' not in facets_dict \
@@ -600,23 +678,29 @@ class Cioos_ThemePlugin(plugins.SingletonPlugin, DefaultTranslation):
             
             facets_dict['eov'] = toolkit._('Ocean Variables')
             facets_dict['ecv'] = toolkit._('Climate Variables')
-            facets_dict['mapp-theme'] = toolkit._('Theme')
-            facets_dict['mapp-sub-theme'] = toolkit._('Sub Theme')
-            facets_dict['mapp-sub-region'] = toolkit._('Region')
-            facets_dict['mapp-project'] = toolkit._('Project')
-
             if show_responsible_organizations:
                 facets_dict['resorg_groups' + '_' + self.lang()] = toolkit._('Responsible Organization')
             if not hide_organization_in_dataset_sidebar:
                 facets_dict['organization' + '_' + self.lang()] = toolkit._('Organization')
             facets_dict['harvest_source_title'] = toolkit._('Metadata Harvested From')
-            facets_dict['tags' + '_' + self.lang()] = toolkit._('Tags')
+            facets_dict['tags' + '_' + self.lang()] = toolkit._('Tags')           
+            facets_dict['projects'] = toolkit._('Projects')
             facets_dict['resource-type'] = toolkit._('Resource Type')
             
             # add any facets we may have missed
             for key, value in ordered_dict.items():
                 if key not in facets_dict:            
                     facets_dict[key] = value
+
+        # remove unneeded facet
+        facets_to_hide = cioos_helpers.load_json(
+            toolkit.config.get('ckan.cioos.exclude_facets', '[]')
+        ) + ['groups', 'organization', 'tags']
+        log.debug('facets_to_hide: %r', facets_to_hide)
+        for f in facets_to_hide:
+            if f in facets_dict:
+               facets_dict.pop(f)
+
         return facets_dict
 
 
@@ -627,16 +711,16 @@ class Cioos_ThemePlugin(plugins.SingletonPlugin, DefaultTranslation):
             if extra['key'] == key:
                 return extra['value']
 
-    # def after_create(self, context, data_dict):
+    # def after_dataset_create(self, context, data_dict):
     #     #pr.update_package_relationships(context, data_dict, is_create=True)
     #     pass
 
-    # def after_update(self, context, data_dict):
+    # def after_dataset_update(self, context, data_dict):
     #     #pr.update_package_relationships(context, data_dict, is_create=False)
     #     pass
 
     # modfiey tags, keywords, and eov fields so that they properly index
-    def before_index(self, data_dict):
+    def before_dataset_index(self, data_dict):
         try:
             data_type = data_dict.get('type')
             if data_type != 'dataset':
@@ -651,9 +735,10 @@ class Cioos_ThemePlugin(plugins.SingletonPlugin, DefaultTranslation):
                 tags_dict = {"en": [], "fr": []}
 
             # update tag list by language
-            data_dict['tags_en'] = tags_dict.get('en', [])
-            data_dict['tags_fr'] = tags_dict.get('fr', [])
-            data_dict['tags'] = data_dict['tags_en'] + data_dict['tags_fr']
+            # remove duplicates by converting to a set and back to a list, also remove any empty string tags
+            data_dict['tags_en'] = list({tag.lower().strip() for tag in tags_dict.get('en', []) if tag})
+            data_dict['tags_fr'] = list({tag.lower().strip() for tag in tags_dict.get('fr', []) if tag})
+            data_dict['tags'] = list(set(data_dict['tags_en'] + data_dict['tags_fr']))
 
             # update citation by language
             citation_dict = cioos_helpers.load_json(data_dict.get('citation', '{}'))
@@ -673,43 +758,47 @@ class Cioos_ThemePlugin(plugins.SingletonPlugin, DefaultTranslation):
             data_dict['keywords_translation_method_en'] = ktm_dict.get('en', [])
             data_dict['keywords_translation_method_fr'] = ktm_dict.get('fr', [])
     
-            # split xml in harvest_document_content into french and englsih fields for indexing
-            hdc = data_dict.get('harvest_document_content')
-            if hdc:
-                try:
-                    namespaces = {'lan': 'http://standards.iso.org/iso/19115/-3/lan/1.0',
-                                'mdb': 'http://standards.iso.org/iso/19115/-3/mdb/2.0',
-                                'gmd': 'http://www.isotc211.org/2005/gmd'}
+            # Remove harvest_document_content key as we are no longer indexing it
+            data_dict.pop("harvest_document_content", None)
+            data_dict.pop("extras_harvest_document_content",None)
 
-                    root = ET.fromstring(hdc)
+            # # split xml in harvest_document_content into french and englsih fields for indexing
+            # hdc = data_dict.get('harvest_document_content')
+            # if hdc:
+            #     try:
+            #         namespaces = {'lan': 'http://standards.iso.org/iso/19115/-3/lan/1.0',
+            #                     'mdb': 'http://standards.iso.org/iso/19115/-3/mdb/2.0',
+            #                     'gmd': 'http://www.isotc211.org/2005/gmd'}
 
-                    default_lang = root.xpath(
-                        "./mdb:defaultLocale/lan:PT_Locale/lan:language/lan:LanguageCode/@codeListValue|./gmd:language/gmd:LanguageCode/@codeListValue", namespaces=namespaces)
-                    if default_lang:
-                        default_lang = default_lang[0]
+            #         root = ET.fromstring(hdc)
 
-                    root_fr = ET.Element("fr")
-                    root_en = ET.Element("en")
-                    if default_lang in ["eng", "en"]:
-                        for locale in root.xpath(".//lan:LocalisedCharacterString[@locale='#fr' or @locale='#FR']|.//gmd:LocalisedCharacterString[@locale='#fr' or @locale='#FR']", namespaces=namespaces):
-                            root_fr.append(deepcopy(locale))
-                            locale.getparent().remove(locale)
-                        root_en = deepcopy(root)
-                    elif default_lang in ["fra", "fr"]:
-                        for locale in root.xpath(".//lan:LocalisedCharacterString[@locale='#en' or @locale='#EN']|.//gmd:LocalisedCharacterString[@locale='#en' or @locale='#EN']", namespaces=namespaces):
-                            root_en.append(deepcopy(locale))
-                            locale.getparent().remove(locale)
-                        root_fr = deepcopy(root)
-                    else:
-                        log.error(
-                            'No default language set in xml document. can not split document into language fields')
+            #         default_lang = root.xpath(
+            #             "./mdb:defaultLocale/lan:PT_Locale/lan:language/lan:LanguageCode/@codeListValue|./gmd:language/gmd:LanguageCode/@codeListValue", namespaces=namespaces)
+            #         if default_lang:
+            #             default_lang = default_lang[0]
 
-                    data_dict['harvest_document_content_en'] = ET.strip_tags(
-                        root_en, '*', '*')
-                    data_dict['harvest_document_content_fr'] = ET.strip_tags(
-                        root_fr, '*', '*')
-                except ET.XMLSyntaxError as err:
-                    log.error(err)
+            #         root_fr = ET.Element("fr")
+            #         root_en = ET.Element("en")
+            #         if default_lang in ["eng", "en"]:
+            #             for locale in root.xpath(".//lan:LocalisedCharacterString[@locale='#fr' or @locale='#FR']|.//gmd:LocalisedCharacterString[@locale='#fr' or @locale='#FR']", namespaces=namespaces):
+            #                 root_fr.append(deepcopy(locale))
+            #                 locale.getparent().remove(locale)
+            #             root_en = deepcopy(root)
+            #         elif default_lang in ["fra", "fr"]:
+            #             for locale in root.xpath(".//lan:LocalisedCharacterString[@locale='#en' or @locale='#EN']|.//gmd:LocalisedCharacterString[@locale='#en' or @locale='#EN']", namespaces=namespaces):
+            #                 root_en.append(deepcopy(locale))
+            #                 locale.getparent().remove(locale)
+            #             root_fr = deepcopy(root)
+            #         else:
+            #             log.error(
+            #                 'No default language set in xml document. can not split document into language fields')
+
+            #         data_dict['harvest_document_content_en'] = ET.strip_tags(
+            #             root_en, '*', '*')
+            #         data_dict['harvest_document_content_fr'] = ET.strip_tags(
+            #             root_fr, '*', '*')
+            #     except ET.XMLSyntaxError as err:
+            #         log.error(err)
 
             # update organization list by language
             org_id = data_dict.get('owner_org')
@@ -763,7 +852,14 @@ class Cioos_ThemePlugin(plugins.SingletonPlugin, DefaultTranslation):
             if te:
                 temporal_extent = cioos_helpers.load_json(te)
                 if isinstance(temporal_extent, list):
-                    temporal_extent = temporal_extent[0]
+                    temporal_extent = temporal_extent[0] if temporal_extent else None
+                if not isinstance(temporal_extent, dict):
+                    # Unparseable, e.g. a multi-element extra the indexer
+                    # joined into one string. Skip rather than abort the whole
+                    # rebuild for this dataset.
+                    log.warning('Skipping temporal-extent index for %s: %r',
+                                data_dict.get('name'), te)
+                    temporal_extent = {}
                 temporal_extent_begin = temporal_extent.get('begin')
                 temporal_extent_end = temporal_extent.get('end')
                 if(temporal_extent_begin):
@@ -779,7 +875,11 @@ class Cioos_ThemePlugin(plugins.SingletonPlugin, DefaultTranslation):
             if ve:
                 vertical_extent = cioos_helpers.load_json(ve)
                 if isinstance(vertical_extent, list):
-                    vertical_extent = vertical_extent[0]
+                    vertical_extent = vertical_extent[0] if vertical_extent else None
+                if not isinstance(vertical_extent, dict):
+                    log.warning('Skipping vertical-extent index for %s: %r',
+                                data_dict.get('name'), ve)
+                    vertical_extent = {}
                 vertical_extent_min = vertical_extent.get('min')
                 vertical_extent_max = vertical_extent.get('max')
                 if(vertical_extent_min):
@@ -787,13 +887,22 @@ class Cioos_ThemePlugin(plugins.SingletonPlugin, DefaultTranslation):
                 if(vertical_extent_max):
                     data_dict['vertical-extent-max'] = vertical_extent_max
 
-            # eov is multi select so it is a json list rather then a python list
-            if(data_dict.get('eov')):
-                data_dict['eov'] = cioos_helpers.load_json(data_dict['eov'])
-
-            # ecv is multi select so it is a json list rather then a python list
-            if(data_dict.get('ecv')):
-                data_dict['ecv'] = cioos_helpers.load_json(data_dict['ecv'])
+            # repeating_subfields, multi-selects, and multi-text
+            for subfield in ['dataset-reference-date', 
+                             'metadata-reference-date', 
+                             'included_in_data_catalogue', 
+                             'metadata-point-of-contact', 
+                             'cited-responsible-party', 
+                             'distributor', 
+                             'lineage',
+                             'datacentre',
+                             'eov',
+                             'ecv',
+                             'projects',
+                             'topic-category']:
+                if(data_dict.get(subfield)):
+                    data_dict[subfield] = cioos_helpers.load_json(
+                        data_dict[subfield])
 
             for res in data_dict.get('resources', []):
                 res_name = cioos_helpers.load_json(res.get('name', '{}'))
@@ -805,6 +914,41 @@ class Cioos_ThemePlugin(plugins.SingletonPlugin, DefaultTranslation):
 
             if data_dict.get('projects'):
                 data_dict['projects'] = cioos_helpers.load_json(data_dict.get('projects'))
+
+            # Solr StrField has a hard 32766-byte limit per term. A handful of
+            # records have responsible-party lists with the same individual
+            # repeated across many roles, which can push the JSON blob past
+            # that limit and break indexing. Only intervene when the limit is
+            # actually exceeded so other records are byte-for-byte unchanged.
+            SOLR_STR_FIELD_LIMIT = 32000
+            for field in ('metadata-point-of-contact', 'cited-responsible-party'):
+                value = data_dict.get(field)
+                if not value:
+                    continue
+                if isinstance(value, str):
+                    serialized = value
+                    parsed = cioos_helpers.load_json(value)
+                else:
+                    parsed = value
+                    try:
+                        serialized = json.dumps(value)
+                    except Exception as err:
+                        log.error('Failed to serialize %s for size check (%s): %s', field, data_dict.get('id', 'NO ID'), err)
+                        continue
+                if len(serialized.encode('utf-8')) <= SOLR_STR_FIELD_LIMIT:
+                    continue
+                try:
+                    grouped = self.group_by_ind_or_org(parsed)
+                    deduped = json.dumps(grouped)
+                except Exception as err:
+                    log.error('Failed to dedupe oversized %s for %s: %s', field, data_dict.get('id', 'NO ID'), err)
+                    data_dict.pop(field, None)
+                    continue
+                if len(deduped.encode('utf-8')) <= SOLR_STR_FIELD_LIMIT:
+                    data_dict[field] = deduped
+                else:
+                    log.warning('Dropping %s from Solr doc for %s: %d bytes after dedupe exceeds limit', field, data_dict.get('id', 'NO ID'), len(deduped.encode('utf-8')))
+                    data_dict.pop(field, None)
         except Exception as e:
             log.exception(e)
             raise e
@@ -849,24 +993,6 @@ class Cioos_ThemePlugin(plugins.SingletonPlugin, DefaultTranslation):
         # {'René MANGA_Agence Mamu Innu Kaikusseht (AMIK)': {...
         for d in dict_list:
             group_value = d.get('individual-name', '') + '_' + d.get('organisation-name', '')
-            cior_list = []
-            # TODO This is a terible hack. there must be a better way
-            for cior in dict_out[group_value]['contact-info_online-resource']:
-                try:
-                    cior_list.append(cioos_helpers.load_json(cior)['url'])
-                except:
-                    pass
-            dict_out[group_value]['contact-info_online-resource'] = cior_list
-
-            try:
-                # remove duplicate emails
-                dict_out[group_value]['contact-info_email'] = list(set(dict_out[group_value]['contact-info_email']))
-                # join into one string
-                dict_out[group_value]['contact-info_email'] = [', '.join(
-                        dict_out[group_value]['contact-info_email'])]
-            except:
-                pass                
-            
             dict_out[group_value] = dict(dict_out[group_value])
 
         # remove duplicate entries in value lists and convert to strings if only one value remaining
@@ -883,7 +1009,7 @@ class Cioos_ThemePlugin(plugins.SingletonPlugin, DefaultTranslation):
         return out
 
     # handle custom temporal range search facet
-    def before_search(self, search_params):
+    def before_dataset_search(self, search_params):
         if '-dataset_type:harvest' not in search_params.get('fq', {}):
             return search_params
 
@@ -994,7 +1120,7 @@ class Cioos_ThemePlugin(plugins.SingletonPlugin, DefaultTranslation):
     # update eov search facets with keys from choices list in the scheming extension schema
     # format search results for consistant json output
     # add organization extra fields to results
-    def after_search(self, search_results, search_params):
+    def after_dataset_search(self, search_results, search_params):
         org_dict = {}
         group_dict = {}
         group_dict_by_name = {}
@@ -1140,12 +1266,30 @@ class Cioos_ThemePlugin(plugins.SingletonPlugin, DefaultTranslation):
 
     # add organization extras to organization object in package.
     # this will make the show and search endpoints look the same
-    def after_show(self, context, package_dict):
-        if toolkit.request and toolkit.request.path.startswith('/dataset/'):
-            try:
-                del package_dict['harvest_document_content']
-            except:
-                pass
+    def after_dataset_show(self, context, package_dict):
+        # Deduplicate keywords within each language for display
+        # This handles existing data that may have duplicate taxa keywords
+        if package_dict.get('type') == 'dataset':
+            keywords = package_dict.get('keywords', {})
+            if isinstance(keywords, dict):
+                for lang in ['en', 'fr']:
+                    if lang in keywords and isinstance(keywords[lang], list):
+                        seen = set()
+                        deduplicated = []
+                        for keyword in keywords[lang]:
+                            # normalize for comparison (case-insensitive)
+                            normalized = keyword.strip().lower() if isinstance(keyword, str) else str(keyword).strip().lower()
+                            if normalized and normalized not in seen:
+                                seen.add(normalized)
+                                deduplicated.append(keyword)
+                        keywords[lang] = deduplicated
+                package_dict['keywords'] = keywords
+        
+        # if toolkit.request and toolkit.request.path.startswith('/dataset/'):
+        #     try:
+        #         del package_dict['harvest_document_content']
+        #     except:
+        #         pass
         
         org_id = package_dict.get('owner_org')
         data_type = package_dict.get('type')

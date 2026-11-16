@@ -5,14 +5,17 @@
 {% block head_extras -%}
   {{ super() }}
   {% set description = h.markdown_extract(h.scheming_language_text(pkg.notes))|forceescape %}
-  <meta property="og:title" content="{{ h.dataset_display_name(pkg) }} - {{ g.site_title }}">
+  {# Resolved, not raw: site_title is translated JSON, and unresolved this put
+     the whole {"fr": ..., "en": ...} blob into the preview card every time a
+     dataset was shared. Same fix as the masthead in header.html. #}
+  <meta property="og:title" content="{{ h.dataset_display_name(pkg) }} - {{ h.scheming_language_text(h.cioos_load_json(g.site_title)) }}">
   <meta property="og:description" content="{{ description|forceescape|trim }}">
 {% endblock -%}
 
 {% block content_action %}
   {% if not is_activity_archive %}
   {% if h.check_access('package_update', {'id':pkg.id }) %}
-    {% link_for _('Manage'), named_route=pkg.type ~ '.edit', id=pkg.name, class_='btn btn-default', icon='wrench' %}
+    {% link_for _('Manage'), named_route=pkg.type ~ '.edit', id=pkg.name, class_='btn btn-secondary', icon='wrench' %}
   {% endif %}
     {% endif %}
 {% endblock %}
@@ -20,8 +23,8 @@
 {% block content_primary_nav %}
   {{ h.build_nav_icon(dataset_type ~ '.read', _('Dataset'), id=pkg.name) }}
   {{ h.build_nav_icon('cioos.resorg', _('Responsible Organizations'), package_type=dataset_type, id=pkg.id if is_activity_archive else pkg.name, icon='users') }}
-  {# h.build_nav_icon('cioos.lineage', _('Lineage'), package_type=dataset_type, id=pkg.id if is_activity_archive else pkg.name, icon='book') #}
-  {{ h.build_nav_icon(dataset_type ~ '.activity', _('Activity Stream'), id=pkg.name) }}
+  {{ h.build_nav_icon('cioos.lineage', _('Lineage'), package_type=dataset_type, id=pkg.id if is_activity_archive else pkg.name, icon='book') }}
+  {# {{ h.build_nav_icon(dataset_type ~ '.activity', _('Activity Stream'), id=pkg.name) }} #}
 {% endblock %}
 
 {# block primary_content_inner %}
@@ -69,7 +72,8 @@
       {% snippet "snippets/social.html" %}
     {% endblock %}
   {% endif %}
-
+  
+  {% if g.show_harvested_from_in_dataset_sidebar.lower()|default('', 'true') == 'true' %}
   {% block harvest_source %}
   {% set organization = h.cioos_load_json(h.cioos_get_extra_value('harvest_source_organization', pkg)) %}
   {% set source_id = pkg.extras | selectattr("key","equalto","harvest_source_id") | map(attribute="value") | join('') %}
@@ -112,6 +116,49 @@
   {% endif %}
 
 
+  {% endblock %}
+  {% endif %}
+
+  {# Ocean Variables. Moved out of the Additional Info table, which is
+     collapsed by default and sorted by schema order, so the one field on this
+     page that says what the dataset actually measures was two clicks away
+     between Scope and Topic Category. `eov` is excluded there now.
+
+     The schema is re-resolved rather than read from the page: `schema` is set
+     in scheming's read.html, and Jinja blocks do not see the enclosing scope.
+
+     Linked to the search the way Resource Type below does, since `eov` is a
+     facet - the values are choice keys like `particulateMatter`, so the link
+     carries the key and scheming_choices_label supplies the display text
+     (already language-resolved, hence no scheming_language_text here). #}
+  {% block package_eov %}
+    {% set eov_schema = h.scheming_get_dataset_schema(pkg.type) %}
+    {% set eov_field = h.scheming_field_by_name(eov_schema.dataset_fields, 'eov') if eov_schema else none %}
+    {% if eov_field and pkg.eov %}
+    <section class="module module-narrow module-shallow eov">
+      <h2 class="module-heading">
+        <i class="fa fa-water" aria-hidden="true"></i>
+        {{ h.scheming_language_text(eov_field.label) }}
+      </h2>
+      {# Markup copied from the Formats list below rather than from Resource
+         Type: both render at the same left edge, but Formats is the one that
+         is also a list of links. `module-content` deliberately not on the
+         <ul> - its padding would stack on nav-simple's and indent these 15px
+         further in than everything else in the sidebar. #}
+      <nav aria-label="{{ h.scheming_language_text(eov_field.label) }}">
+        <ul class="list-unstyled nav nav-simple">
+          {% for value in pkg.eov %}
+            {% set label = h.scheming_choices_label(eov_field.choices, value) %}
+            <li class="nav-item">
+              <a href="{{ h.add_url_param(new_params={'eov': value}, controller='dataset', action='search') }}" title="{{ label }}">
+                <span class="item-label">{{ label }}</span>
+              </a>
+            </li>
+          {% endfor %}
+        </ul>
+      </nav>
+    </section>
+    {% endif %}
   {% endblock %}
 
   {% block package_license %}

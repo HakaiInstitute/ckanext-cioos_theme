@@ -1,0 +1,500 @@
+/* CKAN 2.10/2.12 compatibility.
+ *
+ * Not theming - these are places where CKAN's own restyle for Bootstrap 5
+ * changed measurements or dropped rules that the 2.9 layout depended on.
+ * Site colour and layout belong in the per-site stylesheet pointed at by
+ * `ckan.cioos.ra_css_path`, not here.
+ *
+ * This is loaded from base.html's `styles` block, after `base/main`, so it
+ * wins on ties. Unlike `ra_css_path` it goes through webassets and gets a
+ * content hash in its URL, so edits are never served stale.
+ */
+
+/* --- Spacing -------------------------------------------------------------
+ *
+ * CKAN 2.10 rebased its spacing on Bootstrap 5's rem scale and handed the
+ * headings to Bootstrap's fluid type. That is a deliberate restyle upstream,
+ * not a Bootstrap 3 leftover to be ported, and these sites are not adopting
+ * it:
+ *
+ *                        2.9                     2.10+
+ *   h1/h2/h3             28/21/18px, 700         fluid calc(), 600
+ *   h1-h6 margin         20px top (10 on h4-h6)  0 top, 0.5rem bottom
+ *   .module-content      30px                    1.5rem (24px)
+ *   .module-heading      10px 25px               0.5rem 25px (8px)
+ *   .page-header         30px 0 20px, 9px pad    1.5rem top, nothing else
+ *   .module>.page-header 15px                    0
+ *
+ * Anything with more specificity - .title h1, .masthead hgroup h1, .module h1
+ * - is unaffected.
+ */
+h1, h2, h3, h4, h5, h6 {
+  font-weight: 700;
+  margin-bottom: 10px;
+}
+
+h1, h2, h3 {
+  margin-top: 20px;
+}
+
+h4, h5, h6 {
+  margin-top: 10px;
+}
+
+h1, h2, h3, h4 {
+  line-height: 1.5;
+}
+
+h5, h6 {
+  line-height: 1.1;
+}
+
+h1 { font-size: 28px; }
+h2 { font-size: 21px; }
+h3 { font-size: 18px; }
+h4 { font-size: 14px; }
+h5 { font-size: 14px; }
+h6 { font-size: 12px; }
+
+.module-content {
+  padding: 30px;
+}
+
+.module-heading {
+  padding: 10px 25px;
+}
+
+.page-header {
+  margin: 30px 0 20px;
+  padding-bottom: 9px;
+}
+
+.page-header.module-content {
+  padding-top: 15px;
+  padding-bottom: 0;
+}
+
+.module > .page-header {
+  margin-top: 15px;
+}
+
+/* --- Grid ----------------------------------------------------------------
+ *
+ * Bootstrap 3 put 15px of padding on every column and pulled the row back by
+ * the same amount. Bootstrap 5 does it through `--bs-gutter-x`, which
+ * defaults to 1.5rem (12px a side), and CKAN narrows containers further to
+ * 0.75rem (6px a side). Setting the variable restores the 30px gutter without
+ * reintroducing the Bootstrap 3 rules.
+ */
+.row {
+  --bs-gutter-x: 30px;
+}
+
+.container,
+.container-fluid,
+.container-sm,
+.container-md,
+.container-lg,
+.container-xl,
+.container-xxl {
+  --bs-gutter-x: 30px;
+}
+
+/* Container widths moved at three of the four steps - and CKAN 2.10 added an
+ * xxl breakpoint at 1300px that widens the page by a further 30px, which 2.9
+ * had no equivalent for. Bootstrap 3 was fluid below 768px.
+ *
+ *   viewport   2.9     2.10+
+ *   >= 768     750     768
+ *   >= 992     970     992
+ *   >= 1200    1170    1170
+ *   >= 1300    1170    1200
+ */
+@media (min-width: 576px) and (max-width: 767.98px) {
+  .container { max-width: none; }
+}
+
+@media (min-width: 768px) {
+  .container { max-width: 750px; }
+}
+
+@media (min-width: 992px) {
+  .container { max-width: 970px; }
+}
+
+@media (min-width: 1200px) {
+  .container { max-width: 1170px; }
+}
+
+/* --- Facet and sidebar links ---------------------------------------------
+ *
+ * CKAN 2.10 took these from 7px to 10px of vertical padding but kept the
+ * -7px margin that cancels the surrounding `.nav-simple > li` padding, so
+ * every row grew by 6px and the hover highlight overhangs its item by 3px top
+ * and bottom. Longhands, so upstream's padding-left/right rule still applies.
+ */
+.module-narrow .nav-item > a,
+.module-narrow .nav-aside li a {
+  padding-top: 7px;
+  padding-bottom: 7px;
+  line-height: 1.42857143;
+}
+
+/* --- Facet counts --------------------------------------------------------
+ *
+ * Bootstrap 3's `.badge` carried its own grey background. Bootstrap 5's has
+ * none - it expects a `.text-bg-*` or `.bg-*` alongside - but keeps the white
+ * text, so a bare `.badge` is white on white. CKAN only noticed inside
+ * `.module-narrow`, which it patches; the homepage EOV lists are not narrow
+ * modules, so their counts were invisible. `.item-count` is the only bare
+ * badge rendered, so scope it there and leave the modifiers alone.
+ */
+.badge.item-count {
+  background-color: #6E6E6E;
+  border-radius: 10px;
+}
+
+/* --- Definition lists ----------------------------------------------------
+ *
+ * Bootstrap 5's reboot adds a bottom margin to every `dd`, which Bootstrap 3
+ * did not, spreading the EOV and subfield lists out by 8px a row.
+ */
+dl {
+  margin-bottom: 20px;
+}
+
+dd {
+  margin-bottom: 0;
+}
+
+/* --- Masthead ------------------------------------------------------------
+ *
+ * 2.9 gave the masthead `padding: 10px 0`. 2.10 compiles it with Bootstrap's
+ * `p-2` helper - 8px on all four sides, and `!important` - and then nests a
+ * `.navbar` inside that adds another 8px top and bottom, so the bar is 6px
+ * taller and inset at the sides.
+ */
+.masthead {
+  padding: 10px 0 !important;
+}
+
+.masthead .navbar {
+  --bs-navbar-padding-y: 0;
+}
+
+/* --- Masthead search -----------------------------------------------------
+ *
+ * CKAN 2.10 dropped its `.masthead .site-search` sizing rules, so the box has
+ * to be sized here now. What replaced them - `.masthead .main-navbar
+ * .site-search button` - assumes core's own markup, where the submit button
+ * is a flex sibling of the input. header.html uses the `simple-input`
+ * variant, which positions the button absolutely inside the field, so core's
+ * -50px nudge would drag the magnifier out of the box.
+ */
+.masthead .site-search {
+  margin: 4px 8px 4px 0;
+}
+
+.masthead .site-search input {
+  width: 200px;
+  padding: 5px 10px;
+}
+
+.masthead .main-navbar .site-search button {
+  display: block;
+  margin-left: 0;
+}
+
+/* --- Date range input group ----------------------------------------------
+ *
+ * bootstrap-datepicker styles `.input-daterange` for Bootstrap 3's
+ * table-based input groups: it pulls every addon 5px into its neighbours and
+ * drops their left and right borders, so the cells butt together into one
+ * continuous box.
+ *
+ *   .input-daterange .input-group-addon {
+ *     border-width: 1px 0; margin-left: -5px; margin-right: -5px;
+ *   }
+ *
+ * Bootstrap 5 lays input groups out with flexbox and already overlaps the
+ * borders itself - `margin-left: -1px` on every child after the first - so
+ * the two are additive. BS5's rule outweighs the -5px for the later children,
+ * but nothing overrides it on the first, so the calendar icon hangs 5px off
+ * the left edge of the group and the first input laps over it.
+ *
+ * Three classes deep because the datepicker's own stylesheet loads after
+ * this one.
+ */
+.input-group.input-daterange .input-group-text {
+  margin-left: 0;
+  margin-right: 0;
+  border-width: 1px;
+}
+
+/* The "show blank range" checkbox sits loose beside its label rather than in
+ * a `.form-check` wrapper. Bootstrap 5 gives `.form-check-input`
+ * `vertical-align: top` with a 0.25em top margin, which is right when the
+ * input floats inside a `.form-check` but not here: the per-site rule that
+ * indents this checkbox also sets `margin-top: 10px`, and against
+ * `vertical-align: top` that drops it 10px below the label instead of
+ * nudging it. Align to the text and let the margin be spacing again.
+ */
+#year_search_container .form-check-input {
+  vertical-align: middle;
+}
+
+/* --- Buttons -------------------------------------------------------------
+ *
+ * CKAN 2.10 turned Bootstrap's $enable-shadows on, so every button picked up
+ * an inset white highlight and a drop shadow:
+ *
+ *   --bs-btn-box-shadow: inset 0 1px 0 rgba(255,255,255,.15),
+ *                        0 1px 1px rgba(0,0,0,.075)
+ *
+ * 2.9's buttons were flat. `:active` keeps its own shadow - that rule is a
+ * class plus a pseudo-class, so it still outranks this one.
+ *
+ * The line-height goes back to Bootstrap 3's, which is also what stops the
+ * resource list's full-height Explore button being a pixel taller than the
+ * row it sits in.
+ *
+ * 2.10 also made `.btn` a flex container:
+ *
+ *   .btn { display: inline-flex; gap: 0.5rem; align-items: center; }
+ *
+ * which re-centres a button's icon against its label and replaces the
+ * whitespace between them with a 0.5rem gap. 2.9's buttons were
+ * `inline-block`, so the icon sat on the text baseline. Going back to that
+ * leaves `gap` and `align-items` inert - no need to unset them. inline-block
+ * rather than inline: identical for <button>, but <a class="btn"> needs it
+ * for its padding and height to apply.
+ */
+.btn {
+  display: inline-block;
+  box-shadow: none;
+  --bs-btn-line-height: 1.42857143;
+}
+
+/* --- Support for this extension's own markup -----------------------------
+ *
+ * Not CKAN 2.12 fixes, but they accompany template changes in this same
+ * extension and have to apply whichever per-site stylesheet is loaded, so
+ * they cannot live in one of those.
+ *
+ * facet_list.html now renders the facet label in full instead of cutting it
+ * to 22 characters server-side, so that screen readers, in-page search and
+ * copy/paste get the real name. Truncation moves here, where it is only ever
+ * visual. `min-width: 0` is what lets a flex item shrink below its content
+ * width - without it the ellipsis never appears.
+ */
+.nav-facet .nav-item > a {
+  display: flex;
+  align-items: baseline;
+  gap: 0.35em;
+}
+
+.nav-facet .nav-item > a .item-label {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.nav-facet .nav-item > a .item-count {
+  flex: none;
+}
+
+/* package_item.html renders the dataset title in full for the same reason,
+ * so the clamp is here. Two lines rather than one: at this width a cut after
+ * one line would lose more of the title than the 80 characters it replaces,
+ * and these titles carry the distinguishing part - region, instrument,
+ * provisional - at the end.
+ *
+ * The clamp is on the heading rather than the link because the link has to
+ * stay inline - the Private badge sits before it and the Draft and
+ * recent-views ones after, and making the link a block would put each on its
+ * own line. The cost is that a trailing badge on a title long enough to need
+ * a third line is clipped with it. Private, the one that matters on a public
+ * search page, leads and so is always on the first line. */
+.dataset-heading {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  overflow: hidden;
+}
+
+/* The homepage had no h1 and started at h3. Its sections are h2 now, with a
+ * visually hidden h1 above them, which would otherwise take them from 18px
+ * to 21px. Keep the size they had. */
+.homepage .heading {
+  font-size: 18px;
+}
+
+/* Facet headings are collapse toggles and now start closed, so the caret is
+ * the only thing saying a closed heading has anything under it. It is driven
+ * off aria-expanded rather than Bootstrap's `.collapsed` class so that the
+ * picture and what assistive tech is told can never disagree: one attribute,
+ * which Bootstrap keeps current as the section opens and shuts. */
+.module-heading-toggle {
+  display: block;
+}
+
+.module-heading-toggle .module-heading {
+  display: flex;
+  align-items: baseline;
+  gap: 0.4em;
+}
+
+.module-heading-toggle .module-heading > .module-heading-caret {
+  margin-left: auto;
+  font-size: 0.85em;
+  transition: transform 0.15s ease-in-out;
+}
+
+.module-heading-toggle[aria-expanded="true"] .module-heading-caret {
+  transform: rotate(180deg);
+}
+
+/* The heading is the control, so it has to take focus visibly. CKAN's own
+ * facet links get this from the per-site stylesheet; this one is new markup
+ * and would otherwise fall back to the UA ring, which is invisible against
+ * the heading's grey fill in several themes. */
+.module-heading-toggle:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: -2px;
+}
+
+/* Motion is decorative here - the caret's direction carries the meaning. */
+@media (prefers-reduced-motion: reduce) {
+  .module-heading-toggle .module-heading > .module-heading-caret {
+    transition: none;
+  }
+}
+
+/* --- Organization grid ---------------------------------------------------
+ *
+ * The cards on /resorg/ and /organization/ no longer line up in rows: the
+ * columns drift out of step so that a card in column 3 starts partway down
+ * the one beside it in column 2.
+ *
+ * `.media-item` is `float: left; width: 178px`, and floats of unequal height
+ * snag - a short card after a tall one cannot rise past it. CKAN 2.9 papered
+ * over that with jQuery Masonry, which `media-grid.js` still calls:
+ *
+ *   wrapper.imagesLoaded(function() {
+ *     wrapper.masonry({itemSelector: '.media-item'});
+ *   });
+ *
+ * but 2.10 dropped both masonry and imagesLoaded from the vendor bundle while
+ * keeping the module and the `data-module="media-grid"` that invokes it, so
+ * the call throws and nothing is positioned. group_item.html's fallback - a
+ * clearfix `<li>` every third item - cannot help either: it carries `js-hide`
+ * so it is display:none whenever JS is on, and the grid is four columns wide
+ * at this container size, not three.
+ *
+ * Equal-height cards make plain floats line up without any of that. The
+ * heading is the only thing that varies - these names run from 15 to 61
+ * characters - so clamping it to two lines and holding two lines' worth of
+ * height whether or not they are used is enough.
+ *
+ * `2lh` is the honest expression of "two lines"; the em value above it is
+ * the same number computed against the 1.3 line-height for anything that
+ * does not know the unit. Clamping is visual only, so the full name stays in
+ * the DOM for screen readers, in-page search and copy/paste.
+ */
+.media-grid .media-item .media-heading {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  overflow: hidden;
+  min-height: 2.6em;
+  min-height: 2lh;
+}
+
+/* --- Keyword list --------------------------------------------------------
+ *
+ * CKAN 2.10 rewrote `.tag-list` and lost two things on the way: the `margin:
+ * 0` that kept the <ul> from taking the browser's default 1em block margins,
+ * and the `margin-right: 5px` on each <li> that separated one tag from the
+ * next. Without them the keywords run together and the block sits too low.
+ *
+ * It also gained a grey fill that 2.9 did not have; the tags carry their own
+ * background and read better against white. The border stays - under
+ * Bootstrap 3 the box came from `table-bordered` in the markup, which in
+ * Bootstrap 5 only styles cells, so this rule is now the only thing drawing
+ * it.
+ */
+.tag-list {
+  margin: 0;
+  list-style: none;
+  background-color: transparent;
+}
+
+.tag-list li {
+  margin-right: 5px;
+}
+
+/* --- Resource format badges ----------------------------------------------
+ *
+ * The sprite that labels each resource with its format is sized entirely by
+ * the per-format rules, which set `width: 60px; height: 65px` and
+ * `transform: scale(0.53)`. None of that applies to a non-replaced inline
+ * element, and CKAN 2.10 dropped everything but `text-indent` and
+ * `background` from the base rule:
+ *
+ *   2.9   .format-label { display: inline-block; vertical-align: text-bottom;
+ *                         position: relative; top: 2px; width: 16px;
+ *                         height: 16px; ... }
+ *   2.10+ .format-label { text-indent: -900em; background: url(...) }
+ *
+ * So the span collapses to zero size and paints whatever slice of the sprite
+ * happens to sit at the origin, over the resource name. `.resource-item
+ * .format-label` still positions it absolutely, so only the box properties
+ * need restoring.
+ */
+.format-label {
+  display: inline-block;
+  vertical-align: text-bottom;
+  position: relative;
+  top: 2px;
+}
+
+/* --- Panels --------------------------------------------------------------
+ *
+ * Bootstrap 5 replaced panels with cards, but ckanext-scheming's subfield
+ * display snippets still emit `.panel`/`.panel-heading`/`.panel-body`, and
+ * the per-site `.additional-info` rules key off them. Rather than fork four
+ * upstream templates, restore the parts of Bootstrap 3's panel that CKAN 2.9
+ * used to supply, so repeating and composite subfields - responsible parties,
+ * temporal and vertical extent - keep their framing.
+ */
+.panel {
+  margin-bottom: 20px;
+  background-color: #fff;
+  border: 1px solid transparent;
+  border-radius: 4px;
+  box-shadow: 0 1px 1px rgba(0, 0, 0, 0.05);
+}
+
+.panel-default {
+  border-color: #ddd;
+}
+
+.panel-heading {
+  padding: 10px 15px;
+  border-bottom: 1px solid transparent;
+  border-top-left-radius: 3px;
+  border-top-right-radius: 3px;
+}
+
+.panel-default > .panel-heading {
+  color: #333333;
+  background-color: #f5f5f5;
+  border-color: #ddd;
+}
+
+.panel-body {
+  padding: 15px;
+}

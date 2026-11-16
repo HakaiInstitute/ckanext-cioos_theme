@@ -1,10 +1,20 @@
+# Fixes for CKAN's own Bootstrap 5 restyle, not theming. Must load after
+# base/main to win on ties, hence the preload.
+ckan_2_12_css:
+  output: ckanext-cioos_theme/%(version)s_ckan_2_12.css
+  extra:
+    preload:
+      - base/main
+  contents:
+    - css/ckan_2_12.css
+
 bootstrap_datepicker_js:
   filter: rjsmin
   output: ckanext-cioos_theme/%(version)s_bootstrap_datepicker.js
   extra:
     preload:
       - base/main
-      - vendor/font-awesome
+      - vendor/fontawesome
       - vendor/jquery
   contents:
     - js/datepicker/bootstrap-datepicker.min.js
@@ -17,6 +27,9 @@ bootstrap_datepicker_css:
   contents:
     - js/datepicker/bootstrap-datepicker3.css
 
+# jquery.truncator supplies the $.fn.truncate that modules/truncate.js calls.
+# CKAN shipped it in core up to 2.9 and dropped it in 2.10, which left the
+# read more/less links on the dataset description silently not appearing.
 truncate_js:
   filter: rjsmin
   output: ckanext-cioos_theme/%(version)s_truncate.js
@@ -25,4 +38,11 @@ truncate_js:
       - base/main
       - vendor/jquery
   contents:
+    - js/vendor/jquery.truncator.js
     - js/modules/truncate.js
+
+turnstile:
+  filter: rjsmin
+  output: ckanext-cioos_theme/%(version)s_turnstile.js
+  contents:
+    - js/turnstyle.js

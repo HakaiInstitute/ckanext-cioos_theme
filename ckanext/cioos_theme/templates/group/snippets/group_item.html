@@ -17,7 +17,17 @@ Example:
 <li class="media-item">
   {% block item_inner %}
   {% block image %}
-    {# <img src="{{ group.image_display_url or h.get_translated(group, 'image_url') or h.url_for_static('/base/images/placeholder-group.png') }}" alt="{{ group.name }}" class="media-image img-responsive"> #}
+  {# Upstream's guarded version, which is the better one: this was commented
+     out here only because the unguarded original fell back to a placeholder
+     and drew a broken image for every group without a logo. The guard solves
+     that properly.
+
+     img-fluid, not upstream's img-responsive - that is the Bootstrap 3 name
+     and does nothing under Bootstrap 5. #}
+  {% if group.image_display_url or h.get_translated(group, 'image_url') %}
+  <img src="{{ group.image_display_url or h.get_translated(group, 'image_url') }}" alt="{{ group.name }}"
+    class="media-image img-fluid">
+  {% endif %}
   {% endblock %}
   {% block title %}
     <h2 class="media-heading">{{ h.get_translated(group, 'title')}}</h2>

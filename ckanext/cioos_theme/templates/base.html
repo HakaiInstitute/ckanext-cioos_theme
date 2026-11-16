@@ -6,7 +6,12 @@
 {% set lang = h.lang() %}
 <!--[if IE 9]> <html lang="{{ lang }}" class="ie9"> <![endif]-->
 <!--[if gt IE 8]><!-->
-<html lang="{{ lang }}">
+{# `js` is load-bearing, not decoration. CKAN 2.10 hides progressive-
+   enhancement controls with `.js .js-hide { display: none }` in CSS rather
+   than from JavaScript, so without it every `js-hide` element stays on
+   screen - the Go button beside "Order by", among others. Core sets it in
+   its own base.html; this block replaces that one. #}
+<html lang="{{ lang }}"{% if h.is_rtl_language() %} dir="rtl"{% endif %} class="js">
 <!--<![endif]-->
 {%- endblock -%}
 
@@ -30,16 +35,24 @@
     {% endblock -%}
 
     {%- block styles %}
-      {# TODO: store just name of asset instead of path to it. #}
-      {% set main_css = h.get_rtl_css() if h.is_rtl_language() else g.main_css %}
-      {# strip '/base/' prefix and '.css' suffix #}
-      {% asset main_css[6:-4] %}
+      {# CKAN 2.10 replaced g.main_css with g.theme and get_rtl_css() with
+         get_rtl_theme(). g.theme is already an asset name, so the old
+         '/base/' prefix and '.css' suffix slicing is gone too. This mirrors
+         ckan/templates/base.html; without it every page 500s with
+         "CKAN_AppCtxGlobals object has no attribute 'main_css'". #}
+      {% set theme = h.get_rtl_theme() if h.is_rtl_language() else g.theme %}
+      {% asset theme %}
+      {# Fixes for CKAN's own Bootstrap 5 restyle - spacing, grid gutters,
+         panels. Shared by every site, so it goes through webassets and gets a
+         content hash; the per-site sheet below is a plain <link> and will be
+         served from cache for up to a week after it changes. #}
+      {% asset 'ckanext-cioos_theme/ckan_2_12_css' %}
     {% endblock %}
 
     {# render all assets included in styles block #}
     {{ h.render_assets('style') }}
 
-    <link rel="stylesheet" type="text/css" href="{{h.url_for_static('/cioos_theme.css')}}" />
+    <!-- <link rel="stylesheet" type="text/css" href="{{h.url_for_static('/cioos_theme.css')}}" /> -->
     {% if h.cioos_get_additional_css_path() %}
     <link rel="stylesheet" type="text/css" href="{{h.url_for_static(h.cioos_get_additional_css_path())}}" />
     {% endif %}
@@ -64,12 +77,21 @@
     {%- block page %}{% endblock -%}
 
     {%- block scripts %}
+      {# Turnstile site keys are issued per domain, so this is per-site config
+         with no default - set `ckan.cioos.turnstile_site_key` to switch the
+         interstitial on. Empty and js/turnstyle.js returns immediately. The
+         asset itself is emitted by h.render_assets('script') below, so this
+         runs first. #}
+      {# tojson, not dump_json: inside a <script> body Jinja autoescapes the
+         quotes to &#34;, which is a JS syntax error. tojson is
+         autoescape-aware and escapes for script context. #}
+      <script>window.CIOOS_TURNSTILE_SITEKEY = {{ h.cioos_get_turnstile_site_key() | tojson }};</script>
+      {% asset 'ckanext-cioos_theme/turnstile' %}
     {% endblock -%}
     {% block body_extras -%}
       {# defined in the config.ini under "ckan.template_footer_end" #}
       {{ g.template_footer_end | safe }}
     {%- endblock %}
-
     {# render all assets included in scripts block and everywhere else #}
     {# make sure there are no calls to `asset` tag after this point #}
     {{ h.render_assets('style') }}
