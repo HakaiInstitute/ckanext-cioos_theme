@@ -18,6 +18,17 @@
   <head {% block headtag %}{% endblock %}>
     {%- block meta -%}
       <meta charset="utf-8" />
+      {# This block replaces core's, so every meta tag core's JavaScript reads
+         has to be repeated here. The csrf pair is what confirm-action.js uses
+         to build the hidden input on the forms it POSTs (Reharvest, Clear,
+         every delete button); without them Flask-WTF rejects the request with
+         "The CSRF token is missing." The root pair moved from body data-*
+         attributes to <head> meta in CKAN 2.12 - main.js now falls back to the
+         browser's own host when they are absent. #}
+      <meta name="csrf_field_name" content="{{ g.csrf_field_name }}" />
+      <meta name="{{ g.csrf_field_name }}" content="{{ csrf_token() }}" />
+      <meta name="site-root" content="{{ h.url_for('home.index', locale='default', _external=true) }}" />
+      <meta name="locale-root" content="{{ h.url_for('home.index', _external=true) }}" />
       {% block meta_generator %}<meta name="generator" content="ckan {{ h.ckan_version() }}" />{% endblock %}
       {% block meta_viewport %}<meta name="viewport" content="width=device-width, initial-scale=1.0">{% endblock %}
     {%- endblock -%}
