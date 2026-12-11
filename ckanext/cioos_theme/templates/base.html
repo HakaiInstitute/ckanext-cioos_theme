@@ -70,8 +70,14 @@
     {# <link href="https://fonts.googleapis.com/css?family=Montserrat:400,600,700,800,900|Quicksand:300,400,600|PT+Sans:400|Raleway:400&display=swap" rel="stylesheet"> #}
 
     {% block head_extras %}
-      {# defined in the config.ini under "ckan.template_head_end" #}
-      {{ g.template_head_end | safe }}
+      {# This used to emit `g.template_head_end`, set from
+         "ckan.template_head_end" in the config. CKAN 2.11 removed that option
+         along with `ckan.template_footer_end` (changelog: "You can achieve the
+         same effect by extending the base.html template"), and because
+         `g.template_head_end` is just an undefined attribute now, Jinja
+         rendered it as nothing rather than erroring - a site still setting the
+         config silently lost whatever it put there. Extend this block from a
+         site extension instead; see ckanext-hakai's base.html. #}
     {% endblock %}
 
     {%- block custom_styles %}
@@ -90,9 +96,9 @@
     {%- block scripts %}
       {# Turnstile site keys are issued per domain, so this is per-site config
          with no default - set `ckan.cioos.turnstile_site_key` to switch the
-         interstitial on. Empty and js/turnstyle.js returns immediately. The
-         asset itself is emitted by h.render_assets('script') below, so this
-         runs first. #}
+         interstitial on. Empty and js/turnstyle.js returns immediately and
+         does not pull in Cloudflare's api.js at all. The asset itself is
+         emitted by h.render_assets('script') below, so this runs first. #}
       {# tojson, not dump_json: inside a <script> body Jinja autoescapes the
          quotes to &#34;, which is a JS syntax error. tojson is
          autoescape-aware and escapes for script context. #}
@@ -100,8 +106,8 @@
       {% asset 'ckanext-cioos_theme/turnstile' %}
     {% endblock -%}
     {% block body_extras -%}
-      {# defined in the config.ini under "ckan.template_footer_end" #}
-      {{ g.template_footer_end | safe }}
+      {# "ckan.template_footer_end" went the same way as
+         "ckan.template_head_end" in CKAN 2.11 - see the head_extras block. #}
     {%- endblock %}
     {# render all assets included in scripts block and everywhere else #}
     {# make sure there are no calls to `asset` tag after this point #}
