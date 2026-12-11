@@ -69,3 +69,18 @@ async function turnstileLoad() {
     })
     })
 }
+
+// turnstileLoad only ever runs as the onload callback of Cloudflare's api.js,
+// which used to be injected through `ckan.template_head_end`. CKAN 2.11
+// removed that config option (and `ckan.template_footer_end` with it), so the
+// script tag silently stopped being emitted and nothing called this - the
+// interstitial was simply absent. Load it here instead: the callback is
+// already defined by this point, so there is no race between an async script
+// from Cloudflare's CDN and this file, which a head-injected tag always had.
+if (window.CIOOS_TURNSTILE_SITEKEY) {
+    const turnstileApi = document.createElement('script');
+    turnstileApi.src = 'https://challenges.cloudflare.com/turnstile/v0/api.js?onload=turnstileLoad';
+    turnstileApi.async = true;
+    turnstileApi.defer = true;
+    document.head.appendChild(turnstileApi);
+}
